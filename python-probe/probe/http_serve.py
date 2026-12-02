@@ -8,7 +8,8 @@ from fastapi import Depends, FastAPI, Request
 from fastapicommon.auth import CurrentUser, require_authenticated_user
 from fastapicommon.bootstrap import create_platform_app
 from fastapicommon.context import get_request_context
-from fastapicommon.exceptions import ConflictException
+from fastapicommon.exceptions import ConflictException, ValidationException
+from fastapicommon.problem import FieldError
 from fastapicommon.propagation import create_platform_http_client
 
 
