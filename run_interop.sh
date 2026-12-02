@@ -366,6 +366,21 @@ python3 "$ROOT/compare.py" problem_extensions "$ROOT/.build/go_problem_ext.json"
   && pass "problem extensions: both 409s are the same problem bytes, extension members sorted after the standard ones" \
   || fail "problem extensions: the 409 bodies diverge (status=$go_EXT_STATUS/$py_EXT_STATUS)"
 
+# Field-error codes (gincommon / fastapicommon): the same 400 validation-failed problem, a field
+# error carrying an optional `code`, byte for byte but the timestamp.
+FC_REQ_ID="interop-problem-field-codes"
+for lang_port in "go:$GO_HTTP_PORT" "py:$PY_HTTP_PORT"; do
+  lang=${lang_port%%:*}
+  meta=$(curl -s "${HEADERS[@]}" -H "x-request-id: $FC_REQ_ID" -o "$ROOT/.build/${lang}_problem_fc.json" \
+    -w "%{http_code} %{content_type}" "http://localhost:${lang_port#*:}/problem-field-codes")
+  printf -v "${lang}_FC_STATUS" '%s' "${meta%% *}"
+  printf -v "${lang}_FC_CT" '%s' "${meta#* }"
+done
+python3 "$ROOT/compare.py" problem_field_codes "$ROOT/.build/go_problem_fc.json" "$ROOT/.build/py_problem_fc.json" \
+  "$go_FC_STATUS" "$py_FC_STATUS" "$go_FC_CT" "$py_FC_CT" "$FC_REQ_ID" \
+  && pass "problem field codes: both 400s are the same problem bytes, code only on the field error that sets it" \
+  || fail "problem field codes: the 400 bodies diverge (status=$go_FC_STATUS/$py_FC_STATUS)"
+
 curl -s "${HEADERS[@]}" "http://localhost:${GO_HTTP_PORT}/call-other" > "$ROOT/.build/go_call_other.json" 2>&1
 curl -s "${HEADERS[@]}" "http://localhost:${PY_HTTP_PORT}/call-other" > "$ROOT/.build/py_call_other.json" 2>&1
 python3 "$ROOT/compare.py" trace_continuity "$ROOT/.build/go_call_other.json" "$ROOT/.build/py_call_other.json" \

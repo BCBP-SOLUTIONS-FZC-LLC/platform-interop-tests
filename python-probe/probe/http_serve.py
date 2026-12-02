@@ -63,6 +63,17 @@ def build_app() -> FastAPI:
             )
         )
 
+    @app.get("/problem-field-codes")
+    async def problem_field_codes() -> None:
+        # The same problem go-probe's /problem-field-codes sends: a field error with an optional
+        # machine-readable code, sent only when set.
+        raise ValidationException(
+            validation_errors=[
+                FieldError(field="flows[0]", message="is invalid", code="DUPLICATE_SEQUENCE_FLOW"),
+                FieldError(field="name", message="is required"),
+            ]
+        )
+
     @app.get("/call-other")
     async def call_other() -> dict[str, object]:
         peer = os.environ.get("PROBE_PEER_URL", "")

@@ -382,6 +382,53 @@ _PROBLEM_EXTENSIONS_TAIL = ',"Zeta":true,"active_workflows":["wf-1","wf-2"],"rec
 _PROBLEM_TIMESTAMP = re.compile(r'"timestamp":"[^"]*"')
 
 
+_FIELD_CODES_FRAGMENT = (
+    '"validationErrors":[{"field":"flows[0]","message":"is invalid","code":"DUPLICATE_SEQUENCE_FLOW"},'
+    '{"field":"name","message":"is required"}]'
+)
+
+
+def check_problem_field_codes(
+    go_path: str,
+    py_path: str,
+    go_status: str,
+    py_status: str,
+    go_content_type: str,
+    py_content_type: str,
+    request_id: str,
+) -> bool:
+    """Both languages send the same 400 validation-failed problem whose field errors carry an
+    optional `code` (gincommon / fastapicommon field-error codes): byte for byte except the
+    per-request timestamp, `code` after `field` and `message` and absent when unset."""
+    with open(go_path, encoding="utf-8") as f:
+        go_raw = f.read()
+    with open(py_path, encoding="utf-8") as f:
+        py_raw = f.read()
+    ok = True
+    if go_status != "400" or py_status != "400":
+        print(f"problem_field_codes: expected both 400, got go={go_status} py={py_status}", file=sys.stderr)
+        ok = False
+    for lang, ct in (("go", go_content_type), ("py", py_content_type)):
+        if ct.split(";", 1)[0].strip().lower() != _PROBLEM_MEDIA_TYPE:
+            print(f"problem_field_codes: {lang} Content-Type {ct!r}, want {_PROBLEM_MEDIA_TYPE}", file=sys.stderr)
+            ok = False
+    for lang, raw in (("go", go_raw), ("py", py_raw)):
+        try:
+            body = json.loads(raw)
+        except ValueError:
+            print(f"problem_field_codes: {lang} body is not JSON: {raw!r}", file=sys.stderr)
+            return False
+        if _FIELD_CODES_FRAGMENT not in raw or raw.count('"code"') != 1 or body.get("traceId") != request_id:
+            print(f"problem_field_codes: {lang} field errors differ from {_FIELD_CODES_FRAGMENT}: {raw}", file=sys.stderr)
+            ok = False
+    go_norm = _PROBLEM_TIMESTAMP.sub('"timestamp":"-"', go_raw)
+    py_norm = _PROBLEM_TIMESTAMP.sub('"timestamp":"-"', py_raw)
+    if go_norm != py_norm:
+        print(f"problem_field_codes: bodies differ (timestamp masked):\n  go={go_norm}\n  py={py_norm}", file=sys.stderr)
+        ok = False
+    return ok
+
+
 def check_problem_extensions(
     go_path: str,
     py_path: str,
@@ -564,6 +611,7 @@ CHECKS = {
     "whoami": check_whoami,
     "error_shape": check_error_shape,
     "problem_extensions": check_problem_extensions,
+    "problem_field_codes": check_problem_field_codes,
     "trace_continuity": check_trace_continuity,
     "events_wire": check_events_wire,
     "events_raw": check_events_raw,

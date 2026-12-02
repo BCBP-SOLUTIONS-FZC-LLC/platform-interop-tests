@@ -17,7 +17,7 @@ import (
 // runHTTPServe starts a minimal gincommon-based HTTP server exercising the pair-2 contract:
 // /health (unauthenticated), /whoami (protected — returns the parsed RequestContext), and
 // /call-other (protected — propagates headers to --peer and returns what it got back, used for
-// the cross-service trace-continuity check), and /problem-extensions (protected — a 409 problem
+// the cross-service trace-continuity check), and /problem-extensions and /problem-field-codes (protected — a 409 problem
 // with RFC 9457 extension members, gincommon v2.1+, compared byte for byte with Python's). This is the Go side of the pair-2 interop test;
 // pair 2's header-validation rules live in gincommon's unexported internal/core/domain package
 // and can only be exercised this way (via the real HTTP surface), not called directly.
@@ -75,6 +75,15 @@ func runHTTPServe(args []string) error {
 				"TenantID":         "other-tenant",
 				"bad-name":         1,
 			}))
+	})
+
+	// The same problem python-probe's /problem-field-codes raises: a validation-failed problem
+	// whose field errors carry an optional machine-readable code (gincommon v2.8+).
+	protected.GET("/problem-field-codes", func(c *gin.Context) {
+		gincommon.AbortWithProblem(c, problem.NewValidationError(
+			problem.FieldError{Field: "flows[0]", Message: "is invalid", Code: "DUPLICATE_SEQUENCE_FLOW"},
+			problem.FieldError{Field: "name", Message: "is required"},
+		))
 	})
 
 	protected.GET("/call-other", func(c *gin.Context) {
