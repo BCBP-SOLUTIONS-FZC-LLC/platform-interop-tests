@@ -1,6 +1,6 @@
 # Reusable workflow — called by each of the six libraries' own CI (see COMPATIBILITY.md for the
 # calling snippet) on every PR, plus a nightly schedule against every repo's default branch as a
-# safety net. Checks out all eight repos as siblings (the frontend SDK under react/) (see README.md for the exact layout) and
+# safety net. Checks out all ten repos as siblings (the frontend SDK under react/) (see README.md for the exact layout) and
 # runs run_interop.sh. A caller in the middle of its own PR passes its own ref via the matching
 # `*_ref` input so the interop check runs against the PR's actual changes, not stale `main`.
 name: Interop
@@ -27,6 +27,12 @@ name: Interop
         type: string
         default: main
       platform_reactcommon_ref:
+        type: string
+        default: main
+      platform_encryption_ref:
+        type: string
+        default: main
+      platform_encryption_py_ref:
         type: string
         default: main
     secrets:
@@ -64,6 +70,12 @@ name: Interop
         type: string
         default: main
       platform_reactcommon_ref:
+        type: string
+        default: main
+      platform_encryption_ref:
+        type: string
+        default: main
+      platform_encryption_py_ref:
         type: string
         default: main
   schedule:
@@ -109,6 +121,19 @@ jobs:
           path: platform-gincommon
           persist-credentials: false
 
+      # Pair 5: platform-encryption (Go). encryption-probe builds against it and checks its
+      # frozen golden fixtures (pkg/enctest/golden/v1). The Python counterpart,
+      # platform-encryption-py, is checked out below (python-probe `enc-metrics-check`); its
+      # `encryption-check` is still to come.
+      - name: Checkout platform-encryption
+        uses: actions/checkout@v7
+        with:
+          repository: BCBP-SOLUTIONS-FZC-LLC/platform-encryption
+          ref: ${{ inputs.platform_encryption_ref || 'main' }}
+          token: ${{ secrets.gh_private_token || secrets.GO_PRIVATE_TOKEN }}
+          path: platform-encryption
+          persist-credentials: false
+
       - name: Checkout platform-pgcommon
         uses: actions/checkout@v7
         with:
@@ -134,6 +159,16 @@ jobs:
           ref: ${{ inputs.platform_fastapicommon_ref || 'main' }}
           token: ${{ secrets.gh_private_token || secrets.GO_PRIVATE_TOKEN }}
           path: python/platform-fastapicommon
+          persist-credentials: false
+
+      # Pair 5, Python side: python-probe depends on it (enc-metrics-check).
+      - name: Checkout platform-encryption-py
+        uses: actions/checkout@v7
+        with:
+          repository: BCBP-SOLUTIONS-FZC-LLC/platform-encryption-py
+          ref: ${{ inputs.platform_encryption_py_ref || 'main' }}
+          token: ${{ secrets.gh_private_token || secrets.GO_PRIVATE_TOKEN }}
+          path: python/platform-encryption-py
           persist-credentials: false
 
       - name: Checkout platform-pgcommon-py

@@ -8,7 +8,7 @@ def main() -> int:
         print(
             "usage: python -m probe "
             "<gucset-check|hmac-check|hmac-sign|envelope-check|metrics-check|header-check|"
-            "pg-rls-check|pg-migrate|pg-migrate-check|pg-metrics-check|http-serve|problem-bodies|events-publish|"
+            "pg-rls-check|pg-migrate|pg-migrate-check|pg-metrics-check|enc-metrics-check|http-serve|problem-bodies|events-publish|"
             "events-consume|events-topology|events-send-raw|events-outbox-enqueue|events-outbox-run> [args...]",
             file=sys.stderr,
         )
@@ -43,6 +43,8 @@ def main() -> int:
         from probe.migrate_check import run
     elif subcommand == "pg-metrics-check":
         from probe.pgmetrics_check import run
+    elif subcommand == "enc-metrics-check":
+        from probe.enc_metrics_check import run
     elif subcommand == "http-serve":
         from probe.http_serve import run
     else:
