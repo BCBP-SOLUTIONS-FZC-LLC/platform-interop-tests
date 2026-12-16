@@ -566,6 +566,14 @@ def check_events_raw(go_path: str, py_path: str) -> bool:
     go = {g["attributes"]["Case"]: g for g in _load(go_path)["received"]}
     py = {g["attributes"]["Case"]: g for g in _load(py_path)["received"]}
     problems = []
+    # A consumer that handled nothing at all while the other handled cases is a receive problem
+    # (the emulator delivered nothing within the consumer's window), not ten per-case decisions:
+    # the probe cannot tell "dropped" from "never received", so say so once and clearly.
+    for lang, mine, other in (("Go", go, py), ("Python", py, go)):
+        if other and not mine:
+            problems.append(f"the {lang} consumer handled none of the {len(other)} bodies the other handled: "
+                            "most likely it received no messages within its window (emulator timing), not a "
+                            "per-case disagreement; re-run, and treat a repeat as a real consumer defect")
     for case in sorted(set(go) | set(py)):
         g, p = go.get(case), py.get(case)
         if (g is None) != (p is None):
