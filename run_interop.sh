@@ -80,6 +80,19 @@ echo "== Syncing python-probe =="
 (cd "$PY_PROBE_DIR" && uv sync --quiet) || { echo "python-probe sync failed"; exit 1; }
 PY_RUN=(uv run --project "$PY_PROBE_DIR" python -m probe)
 
+# platform-encryption-py is optional: it is installed into python-probe's environment only when its
+# checkout is a Python project (a missing or empty checkout skips the Python side of pair 5, so a
+# sibling that is not published yet cannot break every other repo's interop run). It is not a
+# pyproject dependency: uv resolves path dependencies at lock time, so a missing path fails `uv sync`.
+ENC_PY_DIR="${INTEROP_ENCRYPTION_PY_DIR:-$ROOT/../python/platform-encryption-py}"
+HAVE_ENC_PY=0
+if [ -f "$ENC_PY_DIR/pyproject.toml" ]; then
+  (cd "$PY_PROBE_DIR" && uv pip install --quiet -e "$ENC_PY_DIR") \
+    && HAVE_ENC_PY=1 || { echo "platform-encryption-py install failed"; exit 1; }
+else
+  echo "  SKIP: no platform-encryption-py project at $ENC_PY_DIR (set INTEROP_ENCRYPTION_PY_DIR): the Python side of pair 5 is not run"
+fi
+
 echo "== Bringing up Postgres + floci =="
 (cd "$ROOT" && docker compose up -d) || { echo "docker compose up failed"; exit 1; }
 COMPOSE_STARTED=1
@@ -452,11 +465,19 @@ else
     "$ENC_BIN" enc-metrics-check > "$ROOT/.build/go_encmetrics.json" 2>"$ROOT/.build/go_encmetrics.err" \
       && pass "encryption-probe enc-metrics-check ran" \
       || fail "encryption-probe enc-metrics-check crashed: $(cat "$ROOT/.build/go_encmetrics.err")"
-    "${PY_RUN[@]}" enc-metrics-check > "$ROOT/.build/py_encmetrics.json" 2>"$ROOT/.build/py_encmetrics.err" \
-      && pass "python-probe enc-metrics-check ran" \
-      || fail "python-probe enc-metrics-check crashed: $(cat "$ROOT/.build/py_encmetrics.err")"
-    python3 "$ROOT/compare.py" encmetrics "$ROOT/.build/go_encmetrics.json" "$ROOT/.build/py_encmetrics.json" \
-      && pass "enc-metrics-check: identical, approved platform_encryption_* registry entries; no registration warnings" \
+    PY_ENCM_ARGS=()
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      "${PY_RUN[@]}" enc-metrics-check > "$ROOT/.build/py_encmetrics.json" 2>"$ROOT/.build/py_encmetrics.err" \
+        && pass "python-probe enc-metrics-check ran" \
+        || fail "python-probe enc-metrics-check crashed: $(cat "$ROOT/.build/py_encmetrics.err")"
+      PY_ENCM_ARGS=("$ROOT/.build/py_encmetrics.json")
+      ENCM_NOTE="identical, "
+    else
+      echo "  SKIP: no platform-encryption-py; only the Go side's platform_encryption_* contract is checked"
+      ENCM_NOTE=""
+    fi
+    python3 "$ROOT/compare.py" encmetrics "$ROOT/.build/go_encmetrics.json" ${PY_ENCM_ARGS[@]+"${PY_ENCM_ARGS[@]}"} \
+      && pass "enc-metrics-check: ${ENCM_NOTE}approved platform_encryption_* registry entries; no registration warnings" \
       || fail "enc-metrics-check: platform_encryption_* contracts differ (see output above)"
   fi
 fi

@@ -7,7 +7,6 @@ dependencies = [
     "pgcommon",
     "eventcommon",
     "platform-fastapicommon",
-    "platform-encryption",
     "prometheus-client>=0.20",
     "asyncpg>=0.30",  # pgcommon 0.3.0 requires >=0.30,<0.32
     "httpx>=0.27",
@@ -26,7 +25,6 @@ dependencies = [
 pgcommon = { path = "../../python/platform-pgcommon-py", editable = true }
 eventcommon = { path = "../../python/platform-eventcommon", editable = true }
 platform-fastapicommon = { path = "../../python/platform-fastapicommon" }
-platform-encryption = { path = "../../python/platform-encryption-py", editable = true }
 
 [build-system]
 requires = ["hatchling"]

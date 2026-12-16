@@ -678,17 +678,24 @@ ENCRYPTION_METRICS = (
 )
 
 
-def check_encmetrics(go_path: str, py_path: str) -> bool:
+def check_encmetrics(go_path: str, py_path: str | None = None) -> bool:
     """Pair 5: the platform_encryption_* metric contract in both languages.
 
     Each side reports the three entries of the central registry as its own gincommon carries
     it, whether the library's InitMetrics accepted them, and the families it exposes without an
     OpenBao workload (platform_library_info). They must be equal: the registries carry the same
     entries (a fastapicommon that was not re-vendored fails here), every entry is `approved`,
-    neither library gets a registration warning, and each reports its own library value."""
-    go, py = _load(go_path), _load(py_path)
+    neither library gets a registration warning, and each reports its own library value.
+
+    Without `py_path` (platform-encryption-py not checked out) only the Go side's own contract
+    is checked; the cross-language comparison is skipped."""
+    go = _load(go_path)
+    py = _load(py_path) if py_path else None
     problems: list[str] = []
-    for lang, doc, library in (("go", go, "platform-encryption"), ("python", py, "platform-encryption-py")):
+    sides = [("go", go, "platform-encryption")]
+    if py is not None:
+        sides.append(("python", py, "platform-encryption-py"))
+    for lang, doc, library in sides:
         if doc["registration_warnings"]:
             problems.append(f"{lang}: registration warnings for {doc['registration_warnings']}")
         names = [e["name"] for e in doc["registry"]]
@@ -710,6 +717,12 @@ def check_encmetrics(go_path: str, py_path: str) -> bool:
             problems.append(f"{lang}: platform_library_info library values {got}, want {[library]}")
         if doc["library"] != library:
             problems.append(f"{lang}: reports library {doc['library']!r}, want {library!r}")
+
+    if py is None:
+        if problems:
+            print("enc-metrics mismatch:\n  " + "\n  ".join(problems), file=sys.stderr)
+            return False
+        return True
 
     # The registries must agree entry for entry (the central registry is vendored byte for byte).
     for g, p in zip(go["registry"], py["registry"]):
