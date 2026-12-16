@@ -601,6 +601,134 @@ def check_events_outbox(enqueued_path: str, got_path: str) -> bool:
     return not problems
 
 
+def check_encryption(go_path: str, golden_dir: str, py_path: str = "") -> bool:
+    """Pair 5 (platform-encryption <-> platform-encryption-py), protocol v1.
+
+    Each probe's output must match the frozen golden fixtures of the platform-encryption
+    checkout (pkg/enctest/golden/v1): sealed parts under the fixed data key, the pe1 context
+    bytes, and vault:v<N>: parsing. When py_path is given the two probes must also agree with
+    each other field for field. Without it only the Go side is proven against the fixtures.
+    """
+    import os
+
+    def fixture(name: str) -> dict:
+        return _load(os.path.join(golden_dir, name))
+
+    problems: list[str] = []
+
+    def against_fixtures(doc: dict, lang: str) -> None:
+        objs = {o["name"]: o for o in doc["objects"]}
+        for v in fixture("objects.json")["vectors"]:
+            o = objs.get(v["name"])
+            if o is None:
+                problems.append(f"{lang}: object {v['name']} missing")
+                continue
+            if not o["opens_to_input"]:
+                problems.append(f"{lang}: object {v['name']} does not open to its plaintext")
+            for key in ("object_sha256", "part_count", "plaintext_sha256", "plaintext_size"):
+                if o[key] != v[key]:
+                    problems.append(f"{lang}: object {v['name']} {key} {o[key]!r} != fixture {v[key]!r}")
+            got = {p["number"]: p for p in o["parts"]}
+            for want in v["parts"]:
+                part = got.get(want["number"], {})
+                for key in ("sealed_len", "sealed_sha256", "tag_hex"):
+                    if key in want and part.get(key) != want[key]:
+                        problems.append(f"{lang}: object {v['name']} part {want['number']} {key} differs from the fixture")
+        ctx_doc = fixture("contexts.json")
+        ctxs = {c["id"]: c for c in doc["contexts"]}
+        for v in ctx_doc["vectors"]:
+            c = ctxs.get("/".join((v["tenant"], v["purpose"], v["table"], v["row"])), {})
+            if not c.get("valid") or c.get("context_base64") != v["context_base64"] or c.get("context_utf8") != v["context_utf8"]:
+                problems.append(f"{lang}: context {v['context_utf8']} differs from the fixture")
+        for v in ctx_doc["invalid"]:
+            c = ctxs.get("/".join((v["tenant"], v["purpose"], v["table"], v["row"])), {})
+            if c.get("valid") or c.get("error") != v["result"]:
+                problems.append(f"{lang}: invalid context {v['name']!r} answered {c.get('error')!r}, fixture {v['result']!r}")
+        toks = {t["value"]: t for t in doc["tokens"]}
+        tok_doc = fixture("tokens.json")
+        for v in tok_doc["valid"]:
+            t = toks.get(v["value"], {})
+            if t.get("token_version") != v["version"] or t.get("wrapped_version") != v["version"] or t.get("token_error") or t.get("wrapped_error"):
+                problems.append(f"{lang}: token {v['value']!r} did not parse as version {v['version']}")
+        for v in tok_doc["malformed"]:
+            t = toks.get(v["value"], {})
+            if t.get("token_error") != v["stored_class"] or t.get("wrapped_error") != v["stored_class"]:
+                problems.append(f"{lang}: malformed {v['value']!r} classified {t.get('token_error')!r}/{t.get('wrapped_error')!r}, fixture {v['stored_class']!r}")
+
+    go = _load(go_path)
+    against_fixtures(go, "go")
+    if py_path:
+        py = _load(py_path)
+        against_fixtures(py, "py")
+        strip = lambda d: {k: v for k, v in d.items() if k != "language"}
+        if strip(go) != strip(py):
+            problems.append("go and py outputs differ")
+    for p in problems:
+        print(f"encryption: {p}", file=sys.stderr)
+    return not problems
+
+
+# The operations of platform-encryption's OpenBao transit client; the shared
+# platform_dependency_request_seconds help must name them (the entry has no label_values).
+ENCRYPTION_DEPENDENCY_OPERATIONS = ("login", "encrypt", "decrypt", "datakey", "hmac", "keys", "config", "delete")
+ENCRYPTION_METRICS = (
+    "platform_encryption_operations_total",
+    "platform_encryption_duration_seconds",
+    "platform_encryption_decrypt_failures_total",
+)
+
+
+def check_encmetrics(go_path: str, py_path: str) -> bool:
+    """Pair 5: the platform_encryption_* metric contract in both languages.
+
+    Each side reports the three entries of the central registry as its own gincommon carries
+    it, whether the library's InitMetrics accepted them, and the families it exposes without an
+    OpenBao workload (platform_library_info). They must be equal: the registries carry the same
+    entries (a fastapicommon that was not re-vendored fails here), every entry is `approved`,
+    neither library gets a registration warning, and each reports its own library value."""
+    go, py = _load(go_path), _load(py_path)
+    problems: list[str] = []
+    for lang, doc, library in (("go", go, "platform-encryption"), ("python", py, "platform-encryption-py")):
+        if doc["registration_warnings"]:
+            problems.append(f"{lang}: registration warnings for {doc['registration_warnings']}")
+        names = [e["name"] for e in doc["registry"]]
+        if names != list(ENCRYPTION_METRICS):
+            problems.append(f"{lang}: registry entries {names}, want {list(ENCRYPTION_METRICS)}")
+        for e in doc["registry"]:
+            if e["status"] != "approved" or e["tier"] != "platform" or e["owner"] != "platform-encryption":
+                problems.append(f"{lang}: {e['name']} is status={e['status']} tier={e['tier']} owner={e['owner']}, "
+                                "want approved/platform/platform-encryption")
+        for value in ("platform-encryption", "platform-encryption-py"):
+            if value not in doc["library_values"]:
+                problems.append(f"{lang}: library value {value!r} is not in the registry's `library` vocabulary")
+        for op in ENCRYPTION_DEPENDENCY_OPERATIONS:
+            if op not in doc["dependency_help"]:
+                problems.append(f"{lang}: platform_dependency_request_seconds help does not name the OpenBao operation {op!r}")
+        info = [f for f in doc["families"] if f["name"] == "platform_library_info"]
+        got = sorted(s.get("library", "") for f in info for s in f["samples"])
+        if got != [library]:
+            problems.append(f"{lang}: platform_library_info library values {got}, want {[library]}")
+        if doc["library"] != library:
+            problems.append(f"{lang}: reports library {doc['library']!r}, want {library!r}")
+
+    # The registries must agree entry for entry (the central registry is vendored byte for byte).
+    for g, p in zip(go["registry"], py["registry"]):
+        for f in ("name", "type", "tier", "owner", "status", "unit", "buckets", "labels", "label_values", "help"):
+            if g.get(f) != p.get(f):
+                problems.append(f"registry {g['name']}.{f}: go={g.get(f)!r} py={p.get(f)!r}")
+    if go["library_values"] != py["library_values"]:
+        problems.append(f"library_values differ: go={go['library_values']!r} py={py['library_values']!r}")
+    if go["dependency_help"] != py["dependency_help"]:
+        problems.append("platform_dependency_request_seconds help differs between the registries (re-vendor fastapicommon)")
+    strip = lambda fams: [{k: v for k, v in x.items() if k != "samples"} for x in fams]
+    if strip(go["families"]) != strip(py["families"]):
+        problems.append(f"exposed families differ: go={strip(go['families'])} py={strip(py['families'])}")
+    if problems:
+        print("enc-metrics mismatch:\n  " + "\n  ".join(problems), file=sys.stderr)
+        return False
+    return True
+
+
 CHECKS = {
     "gucset": check_gucset,
     "rls": check_rls,
@@ -616,6 +744,8 @@ CHECKS = {
     "events_wire": check_events_wire,
     "events_raw": check_events_raw,
     "events_outbox": check_events_outbox,
+    "encryption": check_encryption,
+    "encmetrics": check_encmetrics,
 }
 
 

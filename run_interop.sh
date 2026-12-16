@@ -400,6 +400,67 @@ else
   fail "ts-probe: no frontend SDK with node_modules at $SDK_DIR (run pnpm install there, or set INTEROP_SDK_DIR)"
 fi
 
+# --- pair 5: platform-encryption <-> platform-encryption-py (protocol v1, no OpenBao) ---
+# encryption-probe is its own Go module (platform-encryption needs a newer toolchain and
+# platform-gincommon/v2). Each probe's output is checked against the frozen golden fixtures of
+# the platform-encryption checkout (sealed parts under the fixed data key, pe1 context bytes,
+# vault:v<N>: parsing) and, once python-probe has an `encryption-check` subcommand
+# (python-probe/probe/encryption.py), against each other.
+echo
+echo "== pair 5: encryption-check (platform-encryption protocol v1) =="
+ENC_DIR="${INTEROP_ENCRYPTION_DIR:-$ROOT/../platform-encryption}"
+GOLDEN_DIR="$ENC_DIR/pkg/enctest/golden/v1"
+if [ ! -d "$GOLDEN_DIR" ]; then
+  echo "  SKIP: no platform-encryption checkout at $ENC_DIR (set INTEROP_ENCRYPTION_DIR)"
+else
+  ENC_SRC="$ROOT/.build/encryption-probe-src"
+  ENC_BIN="$ROOT/.build/encryption-probe"
+  rm -rf "$ENC_SRC" && mkdir -p "$ENC_SRC" && cp "$ROOT"/encryption-probe/*.go "$ROOT"/encryption-probe/go.mod "$ENC_SRC"/ \
+    || { echo "encryption-probe build failed: cannot copy sources"; exit 1; }
+  GINCOMMON_DIR="$(cd "$ROOT/../platform-gincommon" 2>/dev/null && pwd)" \
+    || { echo "encryption-probe build failed: sibling checkout ../platform-gincommon not found"; exit 1; }
+  ENC_ABS="$(cd "$ENC_DIR" && pwd)"
+  perl -pi -e 's#^replace (\S+/platform-encryption) => \S+#replace $1 => '"$ENC_ABS"'#; s#^replace (\S+/platform-gincommon/v2) => \S+#replace $1 => '"$GINCOMMON_DIR"'#' "$ENC_SRC/go.mod"
+  # GOTOOLCHAIN=auto: the library's go.mod names a newer toolchain than the one go-probe is built with.
+  # No GOSUMDB=off: that also blocks the toolchain download; the org's modules are GOPRIVATE.
+  (cd "$ENC_SRC" && GOFLAGS=-mod=mod GOTOOLCHAIN=auto GOPRIVATE="github.com/BCBP-SOLUTIONS-FZC-LLC/*" go build -o "$ENC_BIN" .) \
+    && pass "encryption-probe built" || fail "encryption-probe build failed"
+  PY_ENC_ARGS=()
+  PY_ENC_NOTE=""
+  if [ -x "$ENC_BIN" ]; then
+    "$ENC_BIN" encryption-check "$GOLDEN_DIR" > "$ROOT/.build/go_encryption.json" 2>"$ROOT/.build/go_encryption.err" \
+      && pass "encryption-probe encryption-check ran" \
+      || fail "encryption-probe encryption-check crashed: $(cat "$ROOT/.build/go_encryption.err")"
+    if [ -f "$PY_PROBE_DIR/probe/encryption.py" ]; then
+      "${PY_RUN[@]}" encryption-check "$GOLDEN_DIR" > "$ROOT/.build/py_encryption.json" 2>"$ROOT/.build/py_encryption.err" \
+        && pass "python-probe encryption-check ran" \
+        || fail "python-probe encryption-check crashed: $(cat "$ROOT/.build/py_encryption.err")"
+      PY_ENC_ARGS=("$ROOT/.build/py_encryption.json")
+      PY_ENC_NOTE=" and the other language"
+    else
+      echo "  SKIP: python-probe has no encryption-check yet; only the Go side is checked against the golden fixtures"
+    fi
+    python3 "$ROOT/compare.py" encryption "$ROOT/.build/go_encryption.json" "$GOLDEN_DIR" ${PY_ENC_ARGS[@]+"${PY_ENC_ARGS[@]}"} \
+      && pass "encryption-check: output matches the golden fixtures$PY_ENC_NOTE" \
+      || fail "encryption-check: output differs from the golden fixtures or the other language (see output above)"
+
+    # --- pair 5: enc-metrics-check (platform_encryption_* contract, no OpenBao) ---
+    # Each library registers its collectors against the registry its gincommon / fastapicommon
+    # carries; the two registries must agree entry for entry and neither may warn.
+    echo
+    echo "== pair 5: enc-metrics-check (platform_encryption_* registry contract) =="
+    "$ENC_BIN" enc-metrics-check > "$ROOT/.build/go_encmetrics.json" 2>"$ROOT/.build/go_encmetrics.err" \
+      && pass "encryption-probe enc-metrics-check ran" \
+      || fail "encryption-probe enc-metrics-check crashed: $(cat "$ROOT/.build/go_encmetrics.err")"
+    "${PY_RUN[@]}" enc-metrics-check > "$ROOT/.build/py_encmetrics.json" 2>"$ROOT/.build/py_encmetrics.err" \
+      && pass "python-probe enc-metrics-check ran" \
+      || fail "python-probe enc-metrics-check crashed: $(cat "$ROOT/.build/py_encmetrics.err")"
+    python3 "$ROOT/compare.py" encmetrics "$ROOT/.build/go_encmetrics.json" "$ROOT/.build/py_encmetrics.json" \
+      && pass "enc-metrics-check: identical, approved platform_encryption_* registry entries; no registration warnings" \
+      || fail "enc-metrics-check: platform_encryption_* contracts differ (see output above)"
+  fi
+fi
+
 kill_tree "$GO_SERVER_PID"
 kill_tree "$PY_SERVER_PID"
 GO_SERVER_PID=""
