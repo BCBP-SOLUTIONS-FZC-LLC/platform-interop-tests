@@ -122,6 +122,7 @@ def _scenario(sc: dict[str, Any], doc: dict[str, Any], token_file: str) -> dict[
                 it["token"],
             )
             for it in sc["items"]
+            for _ in range(it.get("repeat") or 1)  # an item may stand for `repeat` identical ones
         ]
         error: BaseException | None = None
         results: list[dict[str, str]] = []

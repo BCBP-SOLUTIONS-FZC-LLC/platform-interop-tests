@@ -15744,6 +15744,27 @@
       "note": "PE-D-BATCH: the 128 limit is per OpenBao call, not per public call; results keep the input order"
     },
     {
+      "name": "8193 items are refused before any call (the whole-call ceiling is 8192 items)",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": 0,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x",
+          "repeat": 8193
+        }
+      ],
+      "script": [],
+      "expect": {
+        "requests": [],
+        "results": [],
+        "error": "invalid_input"
+      },
+      "note": "PE-D-BATCH rule 4 (LLD 1.13): more than 8,192 items in one DecryptBatch is invalid_input before any OpenBao call, in both libraries; the caller pages larger inputs"
+    },
+    {
       "name": "a decrypt answer one byte under 24 MiB is read",
       "mount": "transit",
       "purpose": "documents",
