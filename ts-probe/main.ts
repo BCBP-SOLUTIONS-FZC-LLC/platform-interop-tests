@@ -7,6 +7,8 @@
 //                   echo is the trace the SDK sent; no identity header arrived, even when set
 //   cross-origin    an allowlisted origin gets correlation but no token; any other origin gets
 //                   no traceparent, x-request-id, x-session-id or Authorization
+//   stream          ApiClient.stream against fastapicommon's StreamingResponse (Retrieval & Generation's
+//                   wire format): frames as written, comments skipped, an error frame, a refusal, abort
 // Prints one JSON report and exits 1 when a check fails.
 //
 //   tsx ts-probe/main.ts --go http://localhost:18081 --py http://localhost:18082 [--sdk <platform-reactcommon>]
@@ -132,6 +134,60 @@ for (const [lang, base] of [['go', GO]] as const) {
   const e = res.data as Echo;
   const clean = e.received_trace_id === '' && e.x_request_id === '' && e.x_session_id === '' && !e.authorization;
   check('cross-origin: any other origin gets no traceparent, x-request-id, x-session-id or Authorization', clean, e);
+}
+
+// --- stream (ApiClient.stream against fastapicommon's StreamingResponse) --------------------
+// Retrieval & Generation's answer and draft routes are POSTs that answer text/event-stream. python-probe's
+// POST /stream writes the same wire format through the real fastapicommon middleware stack (context, timeout,
+// metrics, problem handlers). Python only: Go's gincommon has no stream route in this harness.
+{
+  interface Seen {
+    event: string;
+    data: unknown;
+    at: number;
+  }
+  const api = http.createApiClient({ baseUrl: PY_ALLOWLISTED });
+  const run = async (mode: string, body: unknown = { question: 'q' }, o: Record<string, unknown> = {}) => {
+    const started = performance.now();
+    const s = await api.stream('POST', '/stream', { query: { mode }, body, ...o });
+    const frames: Seen[] = [];
+    for await (const f of s) frames.push({ event: f.event, data: JSON.parse(f.data), at: Math.round(performance.now() - started) });
+    return { s, frames, ms: Math.round(performance.now() - started) };
+  };
+
+  const ok = await run('ok');
+  check('stream: the committed status is 200 with text/event-stream', ok.s.status === 200 && /^text\/event-stream/.test(ok.s.headers.get('content-type') ?? ''), { status: ok.s.status, type: ok.s.headers.get('content-type') });
+  check('stream: R&G streaming headers pass through (no-cache, X-Accel-Buffering: no)', ok.s.headers.get('cache-control') === 'no-cache' && ok.s.headers.get('x-accel-buffering') === 'no', Object.fromEntries(ok.s.headers));
+  check('stream: draft, draft, verdict in order; the heartbeat comment is not delivered', JSON.stringify(ok.frames.map((f) => f.event)) === '["draft","draft","verdict"]', ok.frames);
+  check('stream: multi-byte text arrives intact', (ok.frames[1]?.data as { delta?: string } | undefined)?.delta === 'needs a 2.4 m clearance \u2713 \u00e9', ok.frames[1]);
+  check('stream: frames arrive as the server writes them, not when the response ends', ok.frames.length === 3 && ok.frames[0]!.at < ok.ms - 500, { frames: ok.frames.map((f) => f.at), ms: ok.ms });
+  check("stream: the server echoes the SDK's x-request-id", ok.s.headers.get('x-request-id') === ok.s.requestId && ok.s.requestId !== '', { requestId: ok.s.requestId, echoed: ok.s.headers.get('x-request-id') });
+
+  const echo = (await run('echo', { question: 'q', scope: { tender_id: 't-1' } }, { idempotencyKey: 'intent-123' })).frames[0]!.data as Record<string, unknown>;
+  check('stream: accept asks for the event stream, then a problem', echo.accept === 'text/event-stream, application/problem+json', echo);
+  check('stream: the JSON body and the Idempotency-Key reach the server', echo.content_type === 'application/json' && echo.idempotency_key === 'intent-123' && JSON.stringify(echo.body) === '{"question":"q","scope":{"tender_id":"t-1"}}', echo);
+  check('stream: no token to another origin and no identity header', echo.authorization === false && (echo.identity_headers as string[]).length === 0, echo);
+  check('stream: a generated Idempotency-Key is sent for a POST when none is given', /^[0-9a-f-]{36}$/.test(String(((await run('echo')).frames[0]!.data as Record<string, unknown>).idempotency_key)));
+
+  const failed = await run('error');
+  const last = failed.frames.at(-1)!;
+  const parsed = await problem.parseProblemBody(JSON.stringify(last.data));
+  check('stream: a terminal error frame is data, and parseProblemBody reads fastapicommon\'s problem', last.event === 'error' && parsed.status === 503 && parsed.errorCode === 'INFERENCE_UNAVAILABLE' && !parsed.synthetic, { last, status: parsed.status, errorCode: parsed.errorCode });
+
+  const refused = await api.stream('POST', '/stream', { query: { mode: 'refuse' }, body: {} }).then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  check('stream: a refusal before the first byte rejects with fastapicommon\'s ProblemError (409, not synthetic)', problem.isProblemError(refused) && refused.status === 409 && refused.errorCode === 'DRAFT_IN_PROGRESS' && !refused.synthetic, { refused: String(refused) });
+
+  const ac = new AbortController();
+  const live = await api.stream('POST', '/stream', { query: { mode: 'ok' }, body: {}, signal: ac.signal });
+  let seen = 0;
+  for await (const _ of live) {
+    seen++;
+    ac.abort();
+  }
+  check('stream: a caller abort mid-stream ends the loop without throwing, after one frame', seen === 1 && ac.signal.aborted, { seen });
 }
 
 await tracing.shutdownTracing();

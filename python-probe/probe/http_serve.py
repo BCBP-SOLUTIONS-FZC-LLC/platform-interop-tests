@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
+import json
 import os
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.responses import StreamingResponse
 
 from fastapicommon.auth import CurrentUser, require_authenticated_user
 from fastapicommon.bootstrap import create_platform_app
 from fastapicommon.context import get_request_context
 from fastapicommon.exceptions import ConflictException, ValidationException
-from fastapicommon.problem import FieldError
+from fastapicommon.problem import TYPE_SERVICE_UNAVAILABLE, FieldError
+from fastapicommon.problem.core import build_problem
 from fastapicommon.propagation import create_platform_http_client
 
 
@@ -110,6 +114,55 @@ def build_app() -> FastAPI:
             "authorization": "authorization" in request.headers,
             "identity_headers": [h for h in IDENTITY_HEADERS if h in request.headers],
         }
+
+    # For the frontend SDK's ApiClient.stream (pair 4): a POST that answers text/event-stream the way
+    # Retrieval & Generation's answer and draft routes do (named events, a ": heartbeat" comment, a terminal
+    # verdict or error frame, Cache-Control: no-cache, X-Accel-Buffering: no), through the real
+    # fastapicommon middleware stack. ?mode=ok | error (a terminal error frame carrying a problem body) |
+    # refuse (a 409 problem before the first byte) | echo (one verdict frame: what the server received).
+    @app.post("/stream")
+    async def stream(request: Request, mode: str = "ok") -> StreamingResponse:
+        body = await request.json()
+        if mode == "refuse":
+            raise ConflictException("A draft for this section is already being generated.", code="DRAFT_IN_PROGRESS")
+
+        def frame(event: str, data: object) -> bytes:
+            return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode()
+
+        async def frames():  # type: ignore[no-untyped-def]
+            if mode == "echo":
+                yield frame(
+                    "verdict",
+                    {
+                        "accept": request.headers.get("accept", ""),
+                        "content_type": request.headers.get("content-type", ""),
+                        "idempotency_key": request.headers.get("idempotency-key", ""),
+                        "x_request_id": request.headers.get("x-request-id", ""),
+                        "authorization": "authorization" in request.headers,
+                        "identity_headers": [h for h in IDENTITY_HEADERS if h in request.headers],
+                        "body": body,
+                    },
+                )
+                return
+            yield frame("draft", {"delta": "The access route specified in clause 3.4.2 ", "citation_refs": ["c-07"]})
+            await asyncio.sleep(0.3)
+            yield b": heartbeat\n\n"
+            await asyncio.sleep(0.3)
+            yield frame("draft", {"delta": "needs a 2.4 m clearance \u2713 \u00e9", "citation_refs": []})
+            await asyncio.sleep(0.3)
+            if mode == "error":
+                problem = build_problem(
+                    TYPE_SERVICE_UNAVAILABLE, detail="The inference backend is unavailable.", error_code="INFERENCE_UNAVAILABLE"
+                )
+                yield frame("error", problem)
+                return
+            yield frame("verdict", {"artefact_id": "a-1", "evidence_tier": "PARTIAL"})
+
+        return StreamingResponse(
+            frames(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     return app
 
