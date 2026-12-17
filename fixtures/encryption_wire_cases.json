@@ -1,0 +1,1143 @@
+{
+  "description": "Decrypt requests as they go over the wire, for platform-encryption's transit client and platform-encryption-py's, each run against a real local HTTP server (token-file mode, local environment). Each scenario scripts the server's answers and says which requests must arrive (method, path, JSON body) and how every item and the call end. The pe1 contexts are computed here from the specification's formula, not by either library. Headers are checked separately: only X-Vault-Token, Content-Type and Accept may be sent, and the token must be the one configured. Not covered: the login request (Go's public API cannot set the service-account token path, so each repository's own suite covers Kubernetes-auth login) and TLS (each repository's own suite covers it).",
+  "protocol": "platform-encryption v1",
+  "token": "s.fixture",
+  "allowed_headers": [
+    "x-vault-token",
+    "content-type",
+    "accept"
+  ],
+  "required_headers": [
+    "x-vault-token",
+    "content-type"
+  ],
+  "tenants": {
+    "a": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+    "b": "ffffffff-ffff-4fff-bfff-ffffffffffff"
+  },
+  "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+  "table": "document_version",
+  "templates": {
+    "documents": "tender-document-{tenant_id}",
+    "records": "tender-erasure-{tenant_id}"
+  },
+  "scenarios": [
+    {
+      "name": "one item",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": null,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [
+          {
+            "plaintext": "cGxhaW50ZXh0LTE=",
+            "error": ""
+          }
+        ],
+        "error": ""
+      },
+      "note": ""
+    },
+    {
+      "name": "three items keep their order",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": null,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        },
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0y"
+        },
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0z"
+        }
+      ],
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                },
+                {
+                  "plaintext": "cGxhaW50ZXh0LTI="
+                },
+                {
+                  "plaintext": "cGxhaW50ZXh0LTM="
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0y",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0z",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [
+          {
+            "plaintext": "cGxhaW50ZXh0LTE=",
+            "error": ""
+          },
+          {
+            "plaintext": "cGxhaW50ZXh0LTI=",
+            "error": ""
+          },
+          {
+            "plaintext": "cGxhaW50ZXh0LTM=",
+            "error": ""
+          }
+        ],
+        "error": ""
+      },
+      "note": ""
+    },
+    {
+      "name": "a mixed answer (207)",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": null,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        },
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0y"
+        },
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0z"
+        }
+      ],
+      "script": [
+        {
+          "status": 207,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                },
+                {
+                  "error": "message authentication failed"
+                },
+                {
+                  "plaintext": "cGxhaW50ZXh0LTM="
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0y",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0z",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [
+          {
+            "plaintext": "cGxhaW50ZXh0LTE=",
+            "error": ""
+          },
+          {
+            "plaintext": "",
+            "error": "tampered"
+          },
+          {
+            "plaintext": "cGxhaW50ZXh0LTM=",
+            "error": ""
+          }
+        ],
+        "error": ""
+      },
+      "note": ""
+    },
+    {
+      "name": "a nested mount",
+      "mount": "team/transit",
+      "purpose": "documents",
+      "retries": null,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/team/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [
+          {
+            "plaintext": "cGxhaW50ZXh0LTE=",
+            "error": ""
+          }
+        ],
+        "error": ""
+      },
+      "note": ""
+    },
+    {
+      "name": "the records purpose",
+      "mount": "transit",
+      "purpose": "records",
+      "retries": null,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "records",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [
+          {
+            "plaintext": "cGxhaW50ZXh0LTE=",
+            "error": ""
+          }
+        ],
+        "error": ""
+      },
+      "note": ""
+    },
+    {
+      "name": "a malformed token is not sent",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": null,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        },
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "not-a-token"
+        },
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0z"
+        }
+      ],
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                },
+                {
+                  "plaintext": "cGxhaW50ZXh0LTM="
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0z",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [
+          {
+            "plaintext": "cGxhaW50ZXh0LTE=",
+            "error": ""
+          },
+          {
+            "plaintext": "",
+            "error": "tampered"
+          },
+          {
+            "plaintext": "cGxhaW50ZXh0LTM=",
+            "error": ""
+          }
+        ],
+        "error": ""
+      },
+      "note": ""
+    },
+    {
+      "name": "tenants are never mixed in one call",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": null,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        },
+        {
+          "tenant": "ffffffff-ffff-4fff-bfff-ffffffffffff",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0y"
+        }
+      ],
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                },
+                {
+                  "plaintext": "cGxhaW50ZXh0LTI="
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "results": [],
+        "error": "invalid_input"
+      },
+      "note": ""
+    },
+    {
+      "name": "an empty batch sends nothing",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": null,
+      "items": [],
+      "script": [],
+      "expect": {
+        "requests": [],
+        "results": [],
+        "error": ""
+      },
+      "note": ""
+    },
+    {
+      "name": "a 403 is access_denied and a static token is not re-sent after it",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": null,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 403,
+          "json": {
+            "errors": [
+              "permission denied"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [],
+        "error": "access_denied"
+      },
+      "note": "a token file cannot be renewed, so there is no second attempt"
+    },
+    {
+      "name": "a 500 then a 200 with the default retry",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": null,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 500,
+          "json": {
+            "errors": [
+              "boom"
+            ]
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [
+          {
+            "plaintext": "cGxhaW50ZXh0LTE=",
+            "error": ""
+          }
+        ],
+        "error": ""
+      },
+      "note": ""
+    },
+    {
+      "name": "a 429 then a 200 with the default retry",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": null,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 429,
+          "json": {
+            "errors": [
+              "slow down"
+            ]
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [
+          {
+            "plaintext": "cGxhaW50ZXh0LTE=",
+            "error": ""
+          }
+        ],
+        "error": ""
+      },
+      "note": ""
+    },
+    {
+      "name": "a 500 every time, no retry",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": 0,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 500,
+          "json": {
+            "errors": [
+              "boom"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [],
+        "error": "engine_unavailable"
+      },
+      "note": ""
+    },
+    {
+      "name": "a 500 every time, one retry",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": 1,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 500,
+          "json": {
+            "errors": [
+              "boom"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [],
+        "error": "engine_unavailable"
+      },
+      "note": ""
+    },
+    {
+      "name": "a 503 every time, three retries",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": 3,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 503,
+          "json": {
+            "errors": [
+              "sealed"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [],
+        "error": "engine_unavailable"
+      },
+      "note": ""
+    },
+    {
+      "name": "an unrecognised whole-call 400 is not retried",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": 3,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 400,
+          "json": {
+            "errors": [
+              "something nobody has seen"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [],
+        "error": "invalid_input"
+      },
+      "note": ""
+    },
+    {
+      "name": "a 400 with per-item results (a release without partial failure support)",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": null,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        },
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0y"
+        }
+      ],
+      "script": [
+        {
+          "status": 400,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                },
+                {
+                  "error": "message authentication failed"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0y",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [
+          {
+            "plaintext": "cGxhaW50ZXh0LTE=",
+            "error": ""
+          },
+          {
+            "plaintext": "",
+            "error": "tampered"
+          }
+        ],
+        "error": ""
+      },
+      "note": ""
+    },
+    {
+      "name": "fewer results than items is a protocol error",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": 0,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        },
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0y"
+        }
+      ],
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0y",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [],
+        "error": "protocol_error"
+      },
+      "note": ""
+    },
+    {
+      "name": "an answer that is not JSON is a protocol error",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": 0,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 200,
+          "raw": "<html>not json</html>"
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [],
+        "error": "protocol_error"
+      },
+      "note": ""
+    },
+    {
+      "name": "a redirect is not followed",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": 0,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 307,
+          "headers": {
+            "Location": "/v1/elsewhere"
+          },
+          "json": {}
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [],
+        "error": "protocol_error"
+      },
+      "note": "the token must never be forwarded to another path or host"
+    },
+    {
+      "name": "a missing key (a 400 that says so)",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": 0,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 400,
+          "json": {
+            "errors": [
+              "encryption key not found"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [],
+        "error": "key_missing"
+      },
+      "note": ""
+    }
+  ]
+}

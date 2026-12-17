@@ -1,0 +1,412 @@
+{
+  "description": "Format limits for platform-encryption's pkg/envelope and platform-encryption-py's envelope module (LLD 5.4, PE-OQ-14): the constants, the Reader's construction rules and max_object_size option, and the bounds of SealPart/OpenPart including W3. Hand-authored from the LLD and Go's documented API, not generated from either library. A Reader is only constructed here, never read (reader-check reads).",
+  "protocol": "platform-encryption v1",
+  "constants": {
+    "part_size": 8388608,
+    "tag_size": 16,
+    "sealed_part_size": 8388624,
+    "max_parts": 1048576,
+    "default_max_object_size": 68719476736,
+    "max_object_size_ceiling": 8796093022208
+  },
+  "reader": [
+    {
+      "name": "a zero Expect",
+      "size": 0,
+      "sha256": "zero",
+      "max_object_size": null,
+      "stream": "reader",
+      "result": "invalid_input"
+    },
+    {
+      "name": "an empty object with its digest",
+      "size": 0,
+      "sha256": "nonzero",
+      "max_object_size": null,
+      "stream": "reader",
+      "result": ""
+    },
+    {
+      "name": "a size without a digest",
+      "size": 1,
+      "sha256": "zero",
+      "max_object_size": null,
+      "stream": "reader",
+      "result": ""
+    },
+    {
+      "name": "a negative size",
+      "size": -1,
+      "sha256": "nonzero",
+      "max_object_size": null,
+      "stream": "reader",
+      "result": "invalid_input"
+    },
+    {
+      "name": "a nil stream",
+      "size": 1,
+      "sha256": "nonzero",
+      "max_object_size": null,
+      "stream": "nil",
+      "result": "invalid_input"
+    },
+    {
+      "name": "the default limit",
+      "size": 68719476736,
+      "sha256": "nonzero",
+      "max_object_size": null,
+      "stream": "reader",
+      "result": ""
+    },
+    {
+      "name": "one byte over the default limit",
+      "size": 68719476737,
+      "sha256": "nonzero",
+      "max_object_size": null,
+      "stream": "reader",
+      "result": "invalid_input"
+    },
+    {
+      "name": "a lowered limit: at it",
+      "size": 1048576,
+      "sha256": "nonzero",
+      "max_object_size": 1048576,
+      "stream": "reader",
+      "result": ""
+    },
+    {
+      "name": "a lowered limit: one over",
+      "size": 1048577,
+      "sha256": "nonzero",
+      "max_object_size": 1048576,
+      "stream": "reader",
+      "result": "invalid_input"
+    },
+    {
+      "name": "a limit of one byte",
+      "size": 1,
+      "sha256": "nonzero",
+      "max_object_size": 1,
+      "stream": "reader",
+      "result": ""
+    },
+    {
+      "name": "a limit of zero",
+      "size": 1,
+      "sha256": "nonzero",
+      "max_object_size": 0,
+      "stream": "reader",
+      "result": "invalid_input"
+    },
+    {
+      "name": "a negative limit",
+      "size": 1,
+      "sha256": "nonzero",
+      "max_object_size": -1,
+      "stream": "reader",
+      "result": "invalid_input"
+    },
+    {
+      "name": "the ceiling as the limit",
+      "size": 1,
+      "sha256": "nonzero",
+      "max_object_size": 8796093022208,
+      "stream": "reader",
+      "result": ""
+    },
+    {
+      "name": "an object of the ceiling size",
+      "size": 8796093022208,
+      "sha256": "nonzero",
+      "max_object_size": 8796093022208,
+      "stream": "reader",
+      "result": ""
+    },
+    {
+      "name": "one byte over the ceiling as the limit",
+      "size": 1,
+      "sha256": "nonzero",
+      "max_object_size": 8796093022209,
+      "stream": "reader",
+      "result": "invalid_input"
+    },
+    {
+      "name": "a huge limit",
+      "size": 1,
+      "sha256": "nonzero",
+      "max_object_size": 1152921504606846976,
+      "stream": "reader",
+      "result": "invalid_input"
+    },
+    {
+      "name": "an object above the ceiling",
+      "size": 8796093022209,
+      "sha256": "nonzero",
+      "max_object_size": 8796093022208,
+      "stream": "reader",
+      "result": "invalid_input"
+    }
+  ],
+  "steps": [
+    {
+      "name": "seal: part numbers",
+      "steps": [
+        {
+          "op": "seal",
+          "part": 0,
+          "len": 1,
+          "fill": "a",
+          "result": "invalid_input"
+        },
+        {
+          "op": "seal",
+          "part": 1,
+          "len": 1,
+          "fill": "a",
+          "result": ""
+        },
+        {
+          "op": "seal",
+          "part": 1048576,
+          "len": 1,
+          "fill": "a",
+          "result": ""
+        },
+        {
+          "op": "seal",
+          "part": 1048577,
+          "len": 1,
+          "fill": "a",
+          "result": "invalid_input"
+        },
+        {
+          "op": "seal",
+          "part": 2,
+          "len": 1,
+          "fill": "a",
+          "result": ""
+        }
+      ]
+    },
+    {
+      "name": "seal: part sizes",
+      "steps": [
+        {
+          "op": "seal",
+          "part": 1,
+          "len": 8388608,
+          "fill": "a",
+          "result": ""
+        },
+        {
+          "op": "seal",
+          "part": 2,
+          "len": 8388609,
+          "fill": "a",
+          "result": "invalid_input"
+        },
+        {
+          "op": "seal",
+          "part": 3,
+          "len": 0,
+          "fill": "a",
+          "result": ""
+        },
+        {
+          "op": "seal",
+          "part": 4,
+          "len": 1,
+          "fill": "a",
+          "result": ""
+        }
+      ]
+    },
+    {
+      "name": "seal: W2 identical bytes again, W3 different bytes refused",
+      "steps": [
+        {
+          "op": "seal",
+          "part": 1,
+          "len": 5,
+          "fill": "a",
+          "result": ""
+        },
+        {
+          "op": "seal",
+          "part": 1,
+          "len": 5,
+          "fill": "a",
+          "result": ""
+        },
+        {
+          "op": "seal",
+          "part": 1,
+          "len": 5,
+          "fill": "b",
+          "result": "invalid_input"
+        },
+        {
+          "op": "seal",
+          "part": 1,
+          "len": 6,
+          "fill": "a",
+          "result": "invalid_input"
+        },
+        {
+          "op": "seal",
+          "part": 1,
+          "len": 0,
+          "fill": "a",
+          "result": "invalid_input"
+        },
+        {
+          "op": "seal",
+          "part": 2,
+          "len": 5,
+          "fill": "b",
+          "result": ""
+        }
+      ]
+    },
+    {
+      "name": "open: a good part, wrong positions",
+      "steps": [
+        {
+          "op": "open",
+          "sealed_at": 1,
+          "part": 1,
+          "mutate": "none",
+          "len": 4,
+          "result": ""
+        },
+        {
+          "op": "open",
+          "sealed_at": 1,
+          "part": 0,
+          "mutate": "none",
+          "len": 4,
+          "result": "invalid_input"
+        },
+        {
+          "op": "open",
+          "sealed_at": 1,
+          "part": 1048577,
+          "mutate": "none",
+          "len": 4,
+          "result": "invalid_input"
+        },
+        {
+          "op": "open",
+          "sealed_at": 1,
+          "part": 2,
+          "mutate": "none",
+          "len": 4,
+          "result": "tampered"
+        },
+        {
+          "op": "open",
+          "sealed_at": 2,
+          "part": 1,
+          "mutate": "none",
+          "len": 4,
+          "result": "tampered"
+        },
+        {
+          "op": "open",
+          "sealed_at": 1048576,
+          "part": 1048576,
+          "mutate": "none",
+          "len": 4,
+          "result": ""
+        }
+      ]
+    },
+    {
+      "name": "open: damaged parts",
+      "steps": [
+        {
+          "op": "open",
+          "sealed_at": 1,
+          "part": 1,
+          "mutate": "flip_first",
+          "len": 4,
+          "result": "tampered"
+        },
+        {
+          "op": "open",
+          "sealed_at": 1,
+          "part": 1,
+          "mutate": "flip_last",
+          "len": 4,
+          "result": "tampered"
+        },
+        {
+          "op": "open",
+          "sealed_at": 1,
+          "part": 1,
+          "mutate": "truncate_to_15",
+          "len": 4,
+          "result": "tampered"
+        },
+        {
+          "op": "open",
+          "sealed_at": 1,
+          "part": 1,
+          "mutate": "empty",
+          "len": 4,
+          "result": "tampered"
+        },
+        {
+          "op": "open",
+          "sealed_at": 1,
+          "part": 1,
+          "mutate": "drop_first_byte",
+          "len": 4,
+          "result": "tampered"
+        }
+      ]
+    },
+    {
+      "name": "open: the tag alone and an oversize part",
+      "steps": [
+        {
+          "op": "open",
+          "sealed_at": 3,
+          "part": 3,
+          "mutate": "none",
+          "len": 0,
+          "result": ""
+        },
+        {
+          "op": "open",
+          "sealed_at": 1,
+          "part": 1,
+          "mutate": "pad_to_sealed_plus_1",
+          "len": 4,
+          "result": "invalid_input"
+        },
+        {
+          "op": "open",
+          "sealed_at": 1,
+          "part": 1,
+          "mutate": "pad_to_sealed_plus_1",
+          "len": 4,
+          "result": "invalid_input"
+        }
+      ]
+    },
+    {
+      "name": "open: a full part",
+      "steps": [
+        {
+          "op": "open",
+          "sealed_at": 1,
+          "part": 1,
+          "mutate": "none",
+          "len": 8388608,
+          "result": ""
+        }
+      ]
+    }
+  ]
+}

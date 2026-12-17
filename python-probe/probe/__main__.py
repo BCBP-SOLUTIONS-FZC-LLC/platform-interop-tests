@@ -8,7 +8,7 @@ def main() -> int:
         print(
             "usage: python -m probe "
             "<gucset-check|hmac-check|hmac-sign|envelope-check|metrics-check|header-check|"
-            "pg-rls-check|pg-migrate|pg-migrate-check|pg-metrics-check|enc-metrics-check|encryption-check|reader-check|classify-check|http-serve|problem-bodies|events-publish|"
+            "pg-rls-check|pg-migrate|pg-migrate-check|pg-metrics-check|enc-metrics-check|encryption-check|reader-check|classify-check|config-check|keys-check|limits-check|wire-check|http-serve|problem-bodies|events-publish|"
             "events-consume|events-topology|events-send-raw|events-outbox-enqueue|events-outbox-run> [args...]",
             file=sys.stderr,
         )
@@ -51,6 +51,14 @@ def main() -> int:
         from probe.reader_check import run
     elif subcommand == "classify-check":
         from probe.classify_check import run
+    elif subcommand == "config-check":
+        from probe.config_check import run
+    elif subcommand == "keys-check":
+        from probe.keys_check import run
+    elif subcommand == "limits-check":
+        from probe.limits_check import run
+    elif subcommand == "wire-check":
+        from probe.wire_check import run
     elif subcommand == "http-serve":
         from probe.http_serve import run
     else:
