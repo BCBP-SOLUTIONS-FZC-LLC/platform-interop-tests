@@ -444,14 +444,14 @@ else
     "$ENC_BIN" encryption-check "$GOLDEN_DIR" > "$ROOT/.build/go_encryption.json" 2>"$ROOT/.build/go_encryption.err" \
       && pass "encryption-probe encryption-check ran" \
       || fail "encryption-probe encryption-check crashed: $(cat "$ROOT/.build/go_encryption.err")"
-    if [ -f "$PY_PROBE_DIR/probe/encryption.py" ]; then
+    if [ "$HAVE_ENC_PY" = 1 ] && [ -f "$PY_PROBE_DIR/probe/encryption.py" ]; then
       "${PY_RUN[@]}" encryption-check "$GOLDEN_DIR" > "$ROOT/.build/py_encryption.json" 2>"$ROOT/.build/py_encryption.err" \
         && pass "python-probe encryption-check ran" \
         || fail "python-probe encryption-check crashed: $(cat "$ROOT/.build/py_encryption.err")"
       PY_ENC_ARGS=("$ROOT/.build/py_encryption.json")
       PY_ENC_NOTE=" and the other language"
     else
-      echo "  SKIP: python-probe has no encryption-check yet; only the Go side is checked against the golden fixtures"
+      echo "  SKIP: no platform-encryption-py installed; only the Go side is checked against the golden fixtures"
     fi
     python3 "$ROOT/compare.py" encryption "$ROOT/.build/go_encryption.json" "$GOLDEN_DIR" ${PY_ENC_ARGS[@]+"${PY_ENC_ARGS[@]}"} \
       && pass "encryption-check: output matches the golden fixtures$PY_ENC_NOTE" \

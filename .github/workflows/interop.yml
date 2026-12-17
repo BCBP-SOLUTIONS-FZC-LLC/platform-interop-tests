@@ -123,8 +123,8 @@ jobs:
 
       # Pair 5: platform-encryption (Go). encryption-probe builds against it and checks its
       # frozen golden fixtures (pkg/enctest/golden/v1). The Python counterpart,
-      # platform-encryption-py, is checked out below (python-probe `enc-metrics-check`); its
-      # `encryption-check` is still to come.
+      # platform-encryption-py, is checked out below (python-probe `encryption-check` and
+      # `enc-metrics-check`).
       - name: Checkout platform-encryption
         uses: actions/checkout@v7
         with:
