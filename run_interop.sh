@@ -457,6 +457,21 @@ else
       && pass "encryption-check: output matches the golden fixtures$PY_ENC_NOTE" \
       || fail "encryption-check: output differs from the golden fixtures or the other language (see output above)"
 
+    # --- pair 5: reader-check (truncation.json mutations through each Reader, R1-R3) ---
+    "$ENC_BIN" reader-check "$GOLDEN_DIR" > "$ROOT/.build/go_reader.json" 2>"$ROOT/.build/go_reader.err" \
+      && pass "encryption-probe reader-check ran" \
+      || fail "encryption-probe reader-check crashed: $(cat "$ROOT/.build/go_reader.err")"
+    PY_RDR_ARGS=()
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      "${PY_RUN[@]}" reader-check "$GOLDEN_DIR" > "$ROOT/.build/py_reader.json" 2>"$ROOT/.build/py_reader.err" \
+        && pass "python-probe reader-check ran" \
+        || fail "python-probe reader-check crashed: $(cat "$ROOT/.build/py_reader.err")"
+      PY_RDR_ARGS=("$ROOT/.build/py_reader.json")
+    fi
+    python3 "$ROOT/compare.py" reader "$ROOT/.build/go_reader.json" "$GOLDEN_DIR" ${PY_RDR_ARGS[@]+"${PY_RDR_ARGS[@]}"} \
+      && pass "reader-check: every truncation vector ends as the fixture says${PY_ENC_NOTE:+ in both languages}" \
+      || fail "reader-check: a truncation vector differs from the fixture or the other language (see output above)"
+
     # --- pair 5: enc-metrics-check (platform_encryption_* contract, no OpenBao) ---
     # Each library registers its collectors against the registry its gincommon / fastapicommon
     # carries; the two registries must agree entry for entry and neither may warn.

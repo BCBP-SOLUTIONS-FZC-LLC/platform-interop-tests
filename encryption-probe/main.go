@@ -8,12 +8,15 @@
 // platform-gincommon/v2, which go-probe does not.
 //
 // Usage: encryption-probe encryption-check <golden/v1 directory>
-//        encryption-probe enc-metrics-check
+//
+//	encryption-probe reader-check <golden/v1 directory>
+//	encryption-probe enc-metrics-check
 //
 // What is covered (no OpenBao needed): sealed object parts under the fixed golden data key
 // (objects.json, empty.json), the pe1 context bytes (contexts.json) and the vault:v<N>: parsing
-// of tokens and wrapped keys (tokens.json). Not covered here: the truncation and rebind
-// fixtures and the hmac stored form, which need a transit fake on the Python side too.
+// of tokens and wrapped keys (tokens.json). reader-check runs the truncation.json mutations through
+// envelope.Reader (R1-R3). Not covered: the rebind fixtures and the hmac stored form, which need a
+// transit fake on the Python side too.
 package main
 
 import (
@@ -27,12 +30,14 @@ func main() {
 		switch os.Args[1] {
 		case "encryption-check":
 			run = runEncryptionCheck
+		case "reader-check":
+			run = runReaderCheck
 		case "enc-metrics-check":
 			run = runEncMetricsCheck
 		}
 	}
 	if run == nil {
-		fmt.Fprintln(os.Stderr, "usage: encryption-probe <encryption-check <golden/v1 directory>|enc-metrics-check>")
+		fmt.Fprintln(os.Stderr, "usage: encryption-probe <encryption-check|reader-check <golden/v1 directory>|enc-metrics-check>")
 		os.Exit(2)
 	}
 	if err := run(os.Args[2:]); err != nil {
