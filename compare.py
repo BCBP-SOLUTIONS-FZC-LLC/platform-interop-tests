@@ -1054,6 +1054,39 @@ def check_nesting(go_path: str, cases_path: str, py_path: str = "") -> bool:
     return not problems
 
 
+def check_write(go_path: str, cases_path: str, py_path: str = "") -> bool:
+    """Pair 5: the stored lookup-hash form (LLD 4.3, 7.1 rule 5), the pure part of the write side.
+
+    OpenBao's vault:v<N>:<base64 of 32 bytes> becomes v<N>:<base64>; N is 1..999999999 in ASCII
+    digits without a leading zero; a stored form is read back to N; the transit form is refused;
+    anything else is tampered. The fixture is hand-authored from the LLD; each language must give its
+    answers and the two reports must be identical.
+    """
+    problems: list[str] = []
+    fixture = _load(cases_path)
+    docs = {"go": _load(go_path)}
+    if py_path:
+        docs["python"] = _load(py_path)
+    want_stored = [(c["name"], c["stored"]) for c in fixture["stored_hmac"]]
+    want_version = [(c["name"], c["version"]) for c in fixture["hmac_version"]]
+    for lang, doc in docs.items():
+        got = [(c["name"], c["stored"]) for c in doc["stored_hmac"]]
+        if got != want_stored:
+            bad = [(g, w) for g, w in zip(got, want_stored, strict=False) if g != w]
+            problems.append(f"{lang}: stored_hmac: {len(bad)} differ from the fixture, first {bad[:1]} ({len(got)}/{len(want_stored)} reported)")
+        got = [(c["name"], c["version"]) for c in doc["hmac_version"]]
+        if got != want_version:
+            bad = [(g, w) for g, w in zip(got, want_version, strict=False) if g != w]
+            problems.append(f"{lang}: hmac_version: {len(bad)} differ from the fixture, first {bad[:1]} ({len(got)}/{len(want_version)} reported)")
+    if py_path:
+        for part in ("stored_hmac", "hmac_version"):
+            if docs["go"][part] != docs["python"][part]:
+                problems.append(f"{part}: go and python differ")
+    for m in problems:
+        print(f"  write-check: {m}")
+    return not problems
+
+
 CHECKS = {
     "gucset": check_gucset,
     "rls": check_rls,
@@ -1077,6 +1110,7 @@ CHECKS = {
     "limits": check_limits,
     "wire": check_wire,
     "nesting": check_nesting,
+    "write": check_write,
     "encmetrics": check_encmetrics,
 }
 

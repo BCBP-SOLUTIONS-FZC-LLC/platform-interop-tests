@@ -601,6 +601,22 @@ else
     python3 "$ROOT/compare.py" nesting "$ROOT/.build/go_nesting.json" "$NESTING_CASES" ${PY_NEST_ARGS[@]+"${PY_NEST_ARGS[@]}"} \
       && pass "nesting-check: an unwrap is one operation, its inner decrypt_batch is not counted${PY_ENC_NOTE:+ in both languages}" \
       || fail "nesting-check: the operation or duration series differ from the fixture or the other language (see output above)"
+
+    # write-check: the stored lookup-hash form (keys.StoredHMAC / HMACVersion; no OpenBao)
+    WRITE_CASES="$ROOT/fixtures/encryption_write_cases.json"
+    "$ENC_BIN" write-check "$WRITE_CASES" > "$ROOT/.build/go_write.json" 2>"$ROOT/.build/go_write.err" \
+      && pass "encryption-probe write-check ran" \
+      || fail "encryption-probe write-check crashed: $(cat "$ROOT/.build/go_write.err")"
+    PY_WRITE_ARGS=()
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      "${PY_RUN[@]}" write-check "$WRITE_CASES" > "$ROOT/.build/py_write.json" 2>"$ROOT/.build/py_write.err" \
+        && pass "python-probe write-check ran" \
+        || fail "python-probe write-check crashed: $(cat "$ROOT/.build/py_write.err")"
+      PY_WRITE_ARGS=("$ROOT/.build/py_write.json")
+    fi
+    python3 "$ROOT/compare.py" write "$ROOT/.build/go_write.json" "$WRITE_CASES" ${PY_WRITE_ARGS[@]+"${PY_WRITE_ARGS[@]}"} \
+      && pass "write-check: stored lookup-hash form and version as the fixture says${PY_ENC_NOTE:+ in both languages}" \
+      || fail "write-check: a stored-form or version case differs from the fixture or the other language (see output above)"
   fi
 fi
 
