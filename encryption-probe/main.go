@@ -30,6 +30,8 @@ func main() {
 		switch os.Args[1] {
 		case "encryption-check":
 			run = runEncryptionCheck
+		case "classify-check":
+			run = runClassifyCheck
 		case "reader-check":
 			run = runReaderCheck
 		case "enc-metrics-check":
@@ -37,7 +39,7 @@ func main() {
 		}
 	}
 	if run == nil {
-		fmt.Fprintln(os.Stderr, "usage: encryption-probe <encryption-check|reader-check <golden/v1 directory>|enc-metrics-check>")
+		fmt.Fprintln(os.Stderr, "usage: encryption-probe <encryption-check|reader-check <golden/v1 directory>|classify-check <observed-errors.json>|enc-metrics-check>")
 		os.Exit(2)
 	}
 	if err := run(os.Args[2:]); err != nil {

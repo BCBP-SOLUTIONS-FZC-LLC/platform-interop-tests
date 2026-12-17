@@ -472,6 +472,26 @@ else
       && pass "reader-check: every truncation vector ends as the fixture says${PY_ENC_NOTE:+ in both languages}" \
       || fail "reader-check: a truncation vector differs from the fixture or the other language (see output above)"
 
+    # --- pair 5: classify-check (every recorded OpenBao decrypt answer, classified by both libraries) ---
+    OBSERVED_ERRORS="$ENC_DIR/internal/core/classify/testdata/openbao_openbao_2.7.3-errors.json"
+    if [ -f "$OBSERVED_ERRORS" ]; then
+      "$ENC_BIN" classify-check "$OBSERVED_ERRORS" > "$ROOT/.build/go_classify.json" 2>"$ROOT/.build/go_classify.err" \
+        && pass "encryption-probe classify-check ran" \
+        || fail "encryption-probe classify-check crashed: $(cat "$ROOT/.build/go_classify.err")"
+      PY_CLS_ARGS=()
+      if [ "$HAVE_ENC_PY" = 1 ]; then
+        "${PY_RUN[@]}" classify-check "$OBSERVED_ERRORS" > "$ROOT/.build/py_classify.json" 2>"$ROOT/.build/py_classify.err" \
+          && pass "python-probe classify-check ran" \
+          || fail "python-probe classify-check crashed: $(cat "$ROOT/.build/py_classify.err")"
+        PY_CLS_ARGS=("$ROOT/.build/py_classify.json")
+      fi
+      python3 "$ROOT/compare.py" classify "$ROOT/.build/go_classify.json" ${PY_CLS_ARGS[@]+"${PY_CLS_ARGS[@]}"} \
+        && pass "classify-check: recorded OpenBao answers classified${PY_ENC_NOTE:+ identically in both languages}; LLD-GAP 49 answers are tampered" \
+        || fail "classify-check: a recorded answer is classified differently (see output above)"
+    else
+      echo "  SKIP: $OBSERVED_ERRORS not found (an older platform-encryption checkout)"
+    fi
+
     # --- pair 5: enc-metrics-check (platform_encryption_* contract, no OpenBao) ---
     # Each library registers its collectors against the registry its gincommon / fastapicommon
     # carries; the two registries must agree entry for entry and neither may warn.

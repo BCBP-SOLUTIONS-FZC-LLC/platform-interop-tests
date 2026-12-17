@@ -778,6 +778,50 @@ def check_reader(go_path: str, golden_dir: str, py_path: str = "") -> bool:
     return not problems
 
 
+def check_classify(go_path: str, py_path: str = "") -> bool:
+    """Pair 5: how each library classifies every recorded OpenBao decrypt answer.
+
+    The two probes replay the same answers (platform-encryption's observed-errors testdata)
+    through their public transit client; each entry must get the same reason and retry flag in both
+    languages. Independently of the other language, the damaged-ciphertext answers of LLD-GAP 49
+    must be `tampered` (never protocol_error) and nothing may be retryable except
+    engine_unavailable and timeout. Without py_path only those Go-side rules are checked.
+    """
+    problems: list[str] = []
+    docs = {"go": _load(go_path)}
+    if py_path:
+        docs["python"] = _load(py_path)
+    gap49 = {"item-bad-b64-ciphertext", "item-no-prefix", "item-version-unknown", "item-short-ciphertext"}
+    for lang, doc in docs.items():
+        if not doc["entries"]:
+            problems.append(f"{lang}: no entries replayed")
+        by_name = {e["name"]: e for e in doc["entries"]}
+        for n in sorted(gap49):
+            e = by_name.get(n)
+            if e is None:
+                problems.append(f"{lang}: {n!r} was not replayed")
+            elif e["reason"] != "tampered":
+                problems.append(f"{lang}: {n!r}: got {e['reason']!r}, want 'tampered' (LLD-GAP 49)")
+        for e in doc["entries"]:
+            want_retry = e["reason"] in ("engine_unavailable", "timeout")
+            if e["retryable"] != want_retry:
+                problems.append(f"{lang}: {e['name']!r}: retryable={e['retryable']} for reason {e['reason']!r}")
+    if py_path:
+        g = {e["name"]: e for e in docs["go"]["entries"]}
+        p = {e["name"]: e for e in docs["python"]["entries"]}
+        for n in sorted(g.keys() | p.keys()):
+            if n not in g or n not in p:
+                problems.append(f"{n!r} replayed by only one language (go={n in g}, python={n in p})")
+            elif (g[n]["reason"], g[n]["retryable"]) != (p[n]["reason"], p[n]["retryable"]):
+                problems.append(
+                    f"{n!r}: go says {g[n]['reason']!r} (retryable={g[n]['retryable']}), "
+                    f"python says {p[n]['reason']!r} (retryable={p[n]['retryable']})"
+                )
+    for m in problems:
+        print(f"  classify-check: {m}")
+    return not problems
+
+
 CHECKS = {
     "gucset": check_gucset,
     "rls": check_rls,
@@ -795,6 +839,7 @@ CHECKS = {
     "events_outbox": check_events_outbox,
     "encryption": check_encryption,
     "reader": check_reader,
+    "classify": check_classify,
     "encmetrics": check_encmetrics,
 }
 
