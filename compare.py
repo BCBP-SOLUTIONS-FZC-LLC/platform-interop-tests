@@ -1030,6 +1030,30 @@ def check_wire(go_path: str, cases_path: str, py_path: str = "") -> bool:
     return not problems
 
 
+def check_nesting(go_path: str, cases_path: str, py_path: str = "") -> bool:
+    """Pair 5: one public call is one operation (platform-encryption LLD-GAP 27).
+
+    Each library runs a real unwrap (which decrypts the wrapped key through decrypt_batch) and then a
+    real decrypt_batch, and reports the operations and durations series its metrics hold. The
+    fixture says the unwrap is counted once, its inner decrypt_batch not at all, and the direct
+    decrypt_batch once. Each language must match it and the two reports must be identical.
+    """
+    problems: list[str] = []
+    fixture = _load(cases_path)
+    want = fixture["expect"]
+    docs = {"go": _load(go_path)}
+    if py_path:
+        docs["python"] = _load(py_path)
+    for lang, doc in docs.items():
+        if doc["operations"] != want["operations"]:
+            problems.append(f"{lang}: operations {doc['operations']}, fixture says {want['operations']}")
+        if doc["durations"] != want["durations"]:
+            problems.append(f"{lang}: durations {doc['durations']}, fixture says {want['durations']}")
+    for m in problems:
+        print(f"  nesting-check: {m}")
+    return not problems
+
+
 CHECKS = {
     "gucset": check_gucset,
     "rls": check_rls,
@@ -1052,6 +1076,7 @@ CHECKS = {
     "keys": check_keys,
     "limits": check_limits,
     "wire": check_wire,
+    "nesting": check_nesting,
     "encmetrics": check_encmetrics,
 }
 

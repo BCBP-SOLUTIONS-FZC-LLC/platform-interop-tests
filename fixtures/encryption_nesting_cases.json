@@ -1,0 +1,25 @@
+{
+  "description": "One public call is one operation. Unwrap decrypts the wrapped key through the transit client's DecryptBatch; the operation counter and the duration histogram must count the unwrap once and must not count the decrypt_batch inside it (platform-encryption LLD-GAP 27). Each language runs a real Unwrap and then a real DecryptBatch against a local HTTP server (token-file mode, local environment) and reports the operations and durations series its metrics hold. A direct DecryptBatch still counts once. The wrapped key and the token decrypt to 32 bytes and to a short text, from the answers scripted here.",
+  "protocol": "platform-encryption v1",
+  "token": "s.fixture",
+  "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+  "purpose": "documents",
+  "table": "document_version",
+  "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+  "template": "tender-document-{tenant_id}",
+  "mount": "transit",
+  "wrapped_key": "vault:v1:d3JhcHBlZC1rZXk=",
+  "data_key_b64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  "token_text": "vault:v1:Y2lwaGVydGV4dC0x",
+  "plaintext_b64": "cGxhaW50ZXh0LTE=",
+  "expect": {
+    "operations": {
+      "unwrap|success|": 1,
+      "decrypt_batch|success|": 1
+    },
+    "durations": {
+      "unwrap": 1,
+      "decrypt_batch": 1
+    }
+  }
+}
