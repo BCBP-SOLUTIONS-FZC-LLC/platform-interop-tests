@@ -1,0 +1,163 @@
+{
+  "description": "The stored lookup-hash form (LLD 4.3, 7.1 rule 5) for platform-encryption's keys.StoredHMAC/HMACVersion and platform-encryption-py's keys.stored_hmac/hmac_version: OpenBao's vault:v<N>:<base64 of 32 bytes> becomes v<N>:<base64>, N is 1..999999999 in ASCII digits without a leading zero, anything else is tampered. Hand-authored from the LLD, not generated from either library.",
+  "protocol": "platform-encryption v1",
+  "stored_hmac": [
+    {
+      "name": "v1",
+      "input": "vault:v1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "stored": "v1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="
+    },
+    {
+      "name": "v42",
+      "input": "vault:v42:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "stored": "v42:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="
+    },
+    {
+      "name": "max version",
+      "input": "vault:v999999999:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "stored": "v999999999:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc="
+    },
+    {
+      "name": "version too large",
+      "input": "vault:v1000000000:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "stored": "tampered"
+    },
+    {
+      "name": "version zero",
+      "input": "vault:v0:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "stored": "tampered"
+    },
+    {
+      "name": "leading zero",
+      "input": "vault:v01:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "stored": "tampered"
+    },
+    {
+      "name": "no payload",
+      "input": "vault:v1:",
+      "stored": "tampered"
+    },
+    {
+      "name": "payload 31 bytes",
+      "input": "vault:v1:eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eA==",
+      "stored": "tampered"
+    },
+    {
+      "name": "payload 33 bytes",
+      "input": "vault:v1:eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4",
+      "stored": "tampered"
+    },
+    {
+      "name": "not base64",
+      "input": "vault:v1:!!!!",
+      "stored": "tampered"
+    },
+    {
+      "name": "unpadded base64",
+      "input": "vault:v1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
+      "stored": "tampered"
+    },
+    {
+      "name": "already stored form",
+      "input": "v1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "stored": "tampered"
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "stored": "tampered"
+    },
+    {
+      "name": "no version prefix",
+      "input": "vault:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "stored": "tampered"
+    },
+    {
+      "name": "superscript digit",
+      "input": "vault:v\u00b2:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "stored": "tampered"
+    },
+    {
+      "name": "arabic-indic digit",
+      "input": "vault:v\u0663:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "stored": "tampered"
+    },
+    {
+      "name": "fullwidth digit",
+      "input": "vault:v\uff11:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "stored": "tampered"
+    }
+  ],
+  "hmac_version": [
+    {
+      "name": "v1",
+      "input": "v1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "version": 1
+    },
+    {
+      "name": "v42",
+      "input": "v42:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "version": 42
+    },
+    {
+      "name": "max version",
+      "input": "v999999999:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "version": 999999999
+    },
+    {
+      "name": "transit form refused",
+      "input": "vault:v1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "version": "tampered"
+    },
+    {
+      "name": "version zero",
+      "input": "v0:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "version": "tampered"
+    },
+    {
+      "name": "leading zero",
+      "input": "v01:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "version": "tampered"
+    },
+    {
+      "name": "version too large",
+      "input": "v1000000000:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "version": "tampered"
+    },
+    {
+      "name": "payload 31 bytes",
+      "input": "v1:eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eA==",
+      "version": "tampered"
+    },
+    {
+      "name": "payload 33 bytes",
+      "input": "v1:eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4",
+      "version": "tampered"
+    },
+    {
+      "name": "no colon",
+      "input": "v1",
+      "version": "tampered"
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "version": "tampered"
+    },
+    {
+      "name": "superscript digit",
+      "input": "v\u00b2:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "version": "tampered"
+    },
+    {
+      "name": "arabic-indic digit",
+      "input": "v\u0663:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "version": "tampered"
+    },
+    {
+      "name": "plus sign",
+      "input": "v+1:BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "version": "tampered"
+    }
+  ]
+}

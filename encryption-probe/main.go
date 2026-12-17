@@ -13,6 +13,7 @@
 //	encryption-probe enc-metrics-check
 //	encryption-probe config-check <cases.json>
 //	encryption-probe keys-check <golden/v1 directory> <cases.json>
+//	encryption-probe write-check <cases.json>
 //	encryption-probe limits-check <golden/v1 directory> <cases.json>
 //	encryption-probe wire-check <cases.json>
 //	encryption-probe nesting-check <cases.json>
@@ -51,10 +52,12 @@ func main() {
 			run = runWireCheck
 		case "nesting-check":
 			run = runNestingCheck
+		case "write-check":
+			run = runWriteCheck
 		}
 	}
 	if run == nil {
-		fmt.Fprintln(os.Stderr, "usage: encryption-probe <encryption-check|reader-check <golden/v1 directory>|classify-check <observed-errors.json>|config-check <cases.json>|keys-check <golden/v1 directory> <cases.json>|limits-check <golden/v1 directory> <cases.json>|wire-check <cases.json>|nesting-check <cases.json>|enc-metrics-check>")
+		fmt.Fprintln(os.Stderr, "usage: encryption-probe <encryption-check|reader-check <golden/v1 directory>|classify-check <observed-errors.json>|config-check <cases.json>|keys-check <golden/v1 directory> <cases.json>|limits-check <golden/v1 directory> <cases.json>|wire-check <cases.json>|nesting-check <cases.json>|write-check <cases.json>|enc-metrics-check>")
 		os.Exit(2)
 	}
 	if err := run(os.Args[2:]); err != nil {
