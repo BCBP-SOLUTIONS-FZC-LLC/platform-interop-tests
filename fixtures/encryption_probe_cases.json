@@ -1,0 +1,1391 @@
+{
+  "description": "The DecryptOnly and RoundTrip startup probes' reports (check names, results and reasons) and the requests they send, from platform-encryption's and platform-encryption-py's public probe, each run against a real local HTTP server that plays scripted answers (token-file mode, local environment). Hand-authored from LLD 5.8, not generated from either library. The probe's own wrong-row decrypt must fail with an authentication error (a derived key); one that decrypts is key_misconfigured. Headers are checked as in wire-check. Not covered: the metrics the probe suppresses (enc-metrics-check) and an unknown mode (Go: an enum, Python: a ProbeMode).",
+  "protocol": "platform-encryption v1",
+  "token": "s.fixture",
+  "allowed_headers": [
+    "x-vault-token",
+    "content-type",
+    "accept"
+  ],
+  "required_headers": [
+    "x-vault-token"
+  ],
+  "templates": {
+    "records": "tender-erasure-{tenant_id}",
+    "documents": "tender-document-{tenant_id}"
+  },
+  "scenarios": [
+    {
+      "name": "decrypt-only, one purpose: the other is refused locally, the fixture and the derivation pass",
+      "mode": "decrypt_only",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {
+        "documents": {
+          "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "table": "document_version",
+          "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+          "sha256": "d82f45e13e701f488fbc0eeb454f7d6071b4dc93d56689fb68bfdfc466515a33"
+        }
+      },
+      "retries": 0,
+      "script": [
+        {
+          "status": 207,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                },
+                {
+                  "error": "message authentication failed"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "fixture:documents",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "derivation:documents",
+            "result": "passed",
+            "reason": ""
+          }
+        ],
+        "first_error": ""
+      }
+    },
+    {
+      "name": "decrypt-only, both purposes: one decrypt call per purpose, records first",
+      "mode": "decrypt_only",
+      "purposes": [
+        "records",
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {
+        "documents": {
+          "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "table": "document_version",
+          "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+          "sha256": "d82f45e13e701f488fbc0eeb454f7d6071b4dc93d56689fb68bfdfc466515a33"
+        },
+        "records": {
+          "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "table": "document_version",
+          "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+          "sha256": "d82f45e13e701f488fbc0eeb454f7d6071b4dc93d56689fb68bfdfc466515a33"
+        }
+      },
+      "retries": 0,
+      "script": [
+        {
+          "status": 207,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                },
+                {
+                  "error": "message authentication failed"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "fixture:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "derivation:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "fixture:documents",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "derivation:documents",
+            "result": "passed",
+            "reason": ""
+          }
+        ],
+        "first_error": ""
+      }
+    },
+    {
+      "name": "decrypt-only without a probe tenant skips the key checks and sends nothing",
+      "mode": "decrypt_only",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "00000000-0000-0000-0000-000000000000",
+      "fixtures": {
+        "documents": {
+          "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "table": "document_version",
+          "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+          "sha256": "d82f45e13e701f488fbc0eeb454f7d6071b4dc93d56689fb68bfdfc466515a33"
+        }
+      },
+      "retries": 0,
+      "script": [
+        {
+          "status": 207,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                },
+                {
+                  "error": "message authentication failed"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "skipped",
+            "reason": "no_probe_tenant"
+          },
+          {
+            "name": "derivation:documents",
+            "result": "skipped",
+            "reason": "no_probe_tenant"
+          }
+        ],
+        "first_error": ""
+      }
+    },
+    {
+      "name": "a fixture that decrypts to another value is tampered",
+      "mode": "decrypt_only",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {
+        "documents": {
+          "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "table": "document_version",
+          "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+          "sha256": "d82f45e13e701f488fbc0eeb454f7d6071b4dc93d56689fb68bfdfc466515a33"
+        }
+      },
+      "retries": 0,
+      "script": [
+        {
+          "status": 207,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "c29tZXRoaW5nIGVsc2U="
+                },
+                {
+                  "error": "message authentication failed"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "fixture:documents",
+            "result": "failed",
+            "reason": "tampered"
+          },
+          {
+            "name": "derivation:documents",
+            "result": "passed",
+            "reason": ""
+          }
+        ],
+        "first_error": "tampered"
+      }
+    },
+    {
+      "name": "a wrong row that decrypts means the key ignores its context",
+      "mode": "decrypt_only",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {
+        "documents": {
+          "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "table": "document_version",
+          "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+          "sha256": "d82f45e13e701f488fbc0eeb454f7d6071b4dc93d56689fb68bfdfc466515a33"
+        }
+      },
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                },
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "fixture:documents",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "derivation:documents",
+            "result": "failed",
+            "reason": "key_misconfigured"
+          }
+        ],
+        "first_error": "key_misconfigured"
+      }
+    },
+    {
+      "name": "a purpose without a fixture fails invalid_input and sends nothing",
+      "mode": "decrypt_only",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {},
+      "retries": 0,
+      "script": [
+        {
+          "status": 207,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                },
+                {
+                  "error": "message authentication failed"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "fixture:documents",
+            "result": "failed",
+            "reason": "invalid_input"
+          }
+        ],
+        "first_error": "invalid_input"
+      }
+    },
+    {
+      "name": "a fixture of another tenant fails invalid_input and sends nothing",
+      "mode": "decrypt_only",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {
+        "documents": {
+          "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+          "tenant": "ffffffff-ffff-4fff-bfff-ffffffffffff",
+          "table": "document_version",
+          "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+          "sha256": "d82f45e13e701f488fbc0eeb454f7d6071b4dc93d56689fb68bfdfc466515a33"
+        }
+      },
+      "retries": 0,
+      "script": [
+        {
+          "status": 207,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                },
+                {
+                  "error": "message authentication failed"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "fixture:documents",
+            "result": "failed",
+            "reason": "invalid_input"
+          }
+        ],
+        "first_error": "invalid_input"
+      }
+    },
+    {
+      "name": "a 403 fails reachability and the fixture and skips the derivation",
+      "mode": "decrypt_only",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {
+        "documents": {
+          "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "table": "document_version",
+          "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+          "sha256": "d82f45e13e701f488fbc0eeb454f7d6071b4dc93d56689fb68bfdfc466515a33"
+        }
+      },
+      "retries": 0,
+      "script": [
+        {
+          "status": 403,
+          "json": {
+            "errors": [
+              "permission denied"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "failed",
+            "reason": "access_denied"
+          },
+          {
+            "name": "fixture:documents",
+            "result": "failed",
+            "reason": "access_denied"
+          },
+          {
+            "name": "derivation:documents",
+            "result": "skipped",
+            "reason": "fixture_failed"
+          }
+        ],
+        "first_error": "access_denied"
+      }
+    },
+    {
+      "name": "a 503 fails reachability as engine_unavailable",
+      "mode": "decrypt_only",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {
+        "documents": {
+          "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "table": "document_version",
+          "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+          "sha256": "d82f45e13e701f488fbc0eeb454f7d6071b4dc93d56689fb68bfdfc466515a33"
+        }
+      },
+      "retries": 0,
+      "script": [
+        {
+          "status": 503,
+          "json": {
+            "errors": [
+              "unavailable"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "failed",
+            "reason": "engine_unavailable"
+          },
+          {
+            "name": "fixture:documents",
+            "result": "failed",
+            "reason": "engine_unavailable"
+          },
+          {
+            "name": "derivation:documents",
+            "result": "skipped",
+            "reason": "fixture_failed"
+          }
+        ],
+        "first_error": "engine_unavailable"
+      }
+    },
+    {
+      "name": "a 503 then a 200 with the default retry is healthy",
+      "mode": "decrypt_only",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {
+        "documents": {
+          "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "table": "document_version",
+          "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+          "sha256": "d82f45e13e701f488fbc0eeb454f7d6071b4dc93d56689fb68bfdfc466515a33"
+        }
+      },
+      "retries": null,
+      "script": [
+        {
+          "status": 503,
+          "json": {
+            "errors": [
+              "unavailable"
+            ]
+          }
+        },
+        {
+          "status": 207,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                },
+                {
+                  "error": "message authentication failed"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "fixture:documents",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "derivation:documents",
+            "result": "passed",
+            "reason": ""
+          }
+        ],
+        "first_error": ""
+      }
+    },
+    {
+      "name": "an answer with the wrong number of results is a protocol error",
+      "mode": "decrypt_only",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {
+        "documents": {
+          "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "table": "document_version",
+          "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+          "sha256": "d82f45e13e701f488fbc0eeb454f7d6071b4dc93d56689fb68bfdfc466515a33"
+        }
+      },
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "failed",
+            "reason": "protocol_error"
+          },
+          {
+            "name": "fixture:documents",
+            "result": "failed",
+            "reason": "protocol_error"
+          },
+          {
+            "name": "derivation:documents",
+            "result": "skipped",
+            "reason": "fixture_failed"
+          }
+        ],
+        "first_error": "protocol_error"
+      }
+    },
+    {
+      "name": "round-trip, one purpose: encrypt, then a two-item decrypt",
+      "mode": "round_trip",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {},
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+              "key_version": 1
+            }
+          }
+        },
+        {
+          "status": 207,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhdGZvcm0tZW5jcnlwdGlvbiBwcm9iZQ=="
+                },
+                {
+                  "error": "message authentication failed"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "plaintext": "cGxhdGZvcm0tZW5jcnlwdGlvbiBwcm9iZQ==",
+              "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTE="
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTE="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTI="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "roundtrip:documents",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "derivation:documents",
+            "result": "passed",
+            "reason": ""
+          }
+        ],
+        "first_error": ""
+      }
+    },
+    {
+      "name": "round-trip, both purposes: records first, each its own encrypt and decrypt",
+      "mode": "round_trip",
+      "purposes": [
+        "records",
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {},
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+              "key_version": 1
+            }
+          }
+        },
+        {
+          "status": 207,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhdGZvcm0tZW5jcnlwdGlvbiBwcm9iZQ=="
+                },
+                {
+                  "error": "message authentication failed"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+              "key_version": 1
+            }
+          }
+        },
+        {
+          "status": 207,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhdGZvcm0tZW5jcnlwdGlvbiBwcm9iZQ=="
+                },
+                {
+                  "error": "message authentication failed"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/encrypt/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "plaintext": "cGxhdGZvcm0tZW5jcnlwdGlvbiBwcm9iZQ==",
+              "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTE="
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTE="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTI="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "plaintext": "cGxhdGZvcm0tZW5jcnlwdGlvbiBwcm9iZQ==",
+              "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTE="
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTE="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTI="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "roundtrip:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "derivation:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "roundtrip:documents",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "derivation:documents",
+            "result": "passed",
+            "reason": ""
+          }
+        ],
+        "first_error": ""
+      }
+    },
+    {
+      "name": "round-trip without a probe tenant skips the key checks and sends nothing",
+      "mode": "round_trip",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "00000000-0000-0000-0000-000000000000",
+      "fixtures": {},
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+              "key_version": 1
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "skipped",
+            "reason": "no_probe_tenant"
+          },
+          {
+            "name": "derivation:documents",
+            "result": "skipped",
+            "reason": "no_probe_tenant"
+          }
+        ],
+        "first_error": ""
+      }
+    },
+    {
+      "name": "round-trip: a refused encrypt fails reachability and the round trip",
+      "mode": "round_trip",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {},
+      "retries": 0,
+      "script": [
+        {
+          "status": 403,
+          "json": {
+            "errors": [
+              "permission denied"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "plaintext": "cGxhdGZvcm0tZW5jcnlwdGlvbiBwcm9iZQ==",
+              "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTE="
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "failed",
+            "reason": "access_denied"
+          },
+          {
+            "name": "roundtrip:documents",
+            "result": "failed",
+            "reason": "access_denied"
+          },
+          {
+            "name": "derivation:documents",
+            "result": "skipped",
+            "reason": "roundtrip_failed"
+          }
+        ],
+        "first_error": "access_denied"
+      }
+    },
+    {
+      "name": "round-trip: a value that comes back different is tampered",
+      "mode": "round_trip",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {},
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+              "key_version": 1
+            }
+          }
+        },
+        {
+          "status": 207,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "c29tZXRoaW5nIGVsc2U="
+                },
+                {
+                  "error": "message authentication failed"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "plaintext": "cGxhdGZvcm0tZW5jcnlwdGlvbiBwcm9iZQ==",
+              "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTE="
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTE="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTI="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "roundtrip:documents",
+            "result": "failed",
+            "reason": "tampered"
+          },
+          {
+            "name": "derivation:documents",
+            "result": "passed",
+            "reason": ""
+          }
+        ],
+        "first_error": "tampered"
+      }
+    },
+    {
+      "name": "round-trip: a decrypt that fails after a good encrypt skips the derivation",
+      "mode": "round_trip",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {},
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+              "key_version": 1
+            }
+          }
+        },
+        {
+          "status": 503,
+          "json": {
+            "errors": [
+              "unavailable"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "plaintext": "cGxhdGZvcm0tZW5jcnlwdGlvbiBwcm9iZQ==",
+              "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTE="
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTE="
+                },
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTI="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "roundtrip:documents",
+            "result": "failed",
+            "reason": "engine_unavailable"
+          },
+          {
+            "name": "derivation:documents",
+            "result": "skipped",
+            "reason": "roundtrip_failed"
+          }
+        ],
+        "first_error": "engine_unavailable"
+      }
+    },
+    {
+      "name": "round-trip: an encrypt answer that is not a vault token is a protocol error",
+      "mode": "round_trip",
+      "purposes": [
+        "documents"
+      ],
+      "probe_tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "fixtures": {},
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "ciphertext": "not-a-token"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "plaintext": "cGxhdGZvcm0tZW5jcnlwdGlvbiBwcm9iZQ==",
+              "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpwcm9iZTowMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYTE="
+            }
+          }
+        ],
+        "checks": [
+          {
+            "name": "refused_locally:records",
+            "result": "passed",
+            "reason": ""
+          },
+          {
+            "name": "openbao_reachable_authenticated",
+            "result": "failed",
+            "reason": "protocol_error"
+          },
+          {
+            "name": "roundtrip:documents",
+            "result": "failed",
+            "reason": "protocol_error"
+          },
+          {
+            "name": "derivation:documents",
+            "result": "skipped",
+            "reason": "roundtrip_failed"
+          }
+        ],
+        "first_error": "protocol_error"
+      }
+    }
+  ]
+}

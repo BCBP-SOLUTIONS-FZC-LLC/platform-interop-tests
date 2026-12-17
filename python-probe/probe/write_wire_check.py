@@ -16,7 +16,7 @@ from typing import Any
 from platform_encryption import keys, transit
 from platform_encryption.errors import EncryptionError
 
-from probe.util import print_json
+from probe.util import new_client, print_json
 from probe.wire_check import _result, _Server
 
 
@@ -25,7 +25,7 @@ def _scenario(sc: dict[str, Any], doc: dict[str, Any], token_file: str) -> dict[
     try:
         templates = {keys.Purpose.parse(p): t for p, t in doc["templates"].items()}
         retries = 1 if sc["retries"] is None else sc["retries"]
-        client = transit.Client(
+        client = new_client(
             transit.Config(
                 addr=server.url,
                 mount=sc["mount"],

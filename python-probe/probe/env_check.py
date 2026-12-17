@@ -9,11 +9,10 @@ import os
 import sys
 import tempfile
 
-import httpx
 from platform_encryption import keys, transit
 from platform_encryption.errors import EncryptionError, reason_of
 
-from probe.util import print_json
+from probe.util import new_client, new_http_client, print_json
 
 
 def run(args: list[str]) -> int:
@@ -40,11 +39,11 @@ def run(args: list[str]) -> int:
                 auth_role=c.get("auth_role") or "",
                 token_file=token_file if c.get("token_file") else "",
                 ca_file=ca,
-                http_client=httpx.Client() if c.get("http_client") else None,
+                http_client=new_http_client() if c.get("http_client") else None,
                 environment=c.get("environment"),
             )
             try:
-                transit.Client(cfg).close()
+                new_client(cfg).close()
                 outcome = ""
             except EncryptionError as exc:
                 outcome = str(reason_of(exc))

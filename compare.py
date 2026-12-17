@@ -1083,6 +1083,114 @@ def check_write_wire(go_path: str, cases_path: str, py_path: str = "") -> bool:
     return not problems
 
 
+def check_erasure_wire(go_path: str, cases_path: str, py_path: str = "") -> bool:
+    """Pair 5: the erasure Destroyer's requests as they go over the wire (key read, deletion_allowed config, delete).
+
+    Same method as check_wire: both public transit clients run every scenario of
+    fixtures/encryption_erasure_wire_cases.json against a real local HTTP server that plays scripted
+    answers. The hand-authored fixture says which requests must arrive (method, path, JSON body, in order
+    and count) and how the call must end; each language must match it, send only allowed headers with the
+    configured token, and the two outputs must be identical.
+    """
+    problems: list[str] = []
+    fixture = _load(cases_path)
+    allowed, required = set(fixture["allowed_headers"]), set(fixture["required_headers"])
+    want = {sc["name"]: sc["expect"] for sc in fixture["scenarios"]}
+    docs = {"go": _load(go_path)}
+    if py_path:
+        docs["python"] = _load(py_path)
+    for lang, doc in docs.items():
+        got = {sc["name"]: sc for sc in doc["scenarios"]}
+        for name in sorted(want.keys() - got.keys()):
+            problems.append(f"{lang}: scenario {name!r} was not run")
+        for name, exp in want.items():
+            sc = got.get(name)
+            if sc is None:
+                continue
+            seen = [{k: r[k] for k in ("method", "path", "body")} for r in sc["requests"]]
+            if seen != exp["requests"]:
+                problems.append(f"{lang}: {name!r}: requests {seen}, fixture expects {exp['requests']}")
+            if sc["results"] != exp["results"]:
+                problems.append(f"{lang}: {name!r}: results {sc['results']}, fixture says {exp['results']}")
+            if sc["exists"] != exp["exists"]:
+                problems.append(f"{lang}: {name!r}: exists {sc['exists']}, fixture says {exp['exists']}")
+            if sc["error"] != exp["error"]:
+                problems.append(f"{lang}: {name!r}: the call ended {sc['error']!r}, fixture says {exp['error']!r}")
+            for r in sc["requests"]:
+                names = set(r["headers"])
+                if not names <= allowed:
+                    problems.append(f"{lang}: {name!r}: headers beyond the allow-list: {sorted(names - allowed)}")
+                if not required <= names:
+                    problems.append(f"{lang}: {name!r}: a required header is missing: {sorted(required - names)}")
+                if not r["token_ok"]:
+                    problems.append(f"{lang}: {name!r}: X-Vault-Token was not the configured token")
+    if py_path:
+        g = {sc["name"]: sc for sc in docs["go"]["scenarios"]}
+        p = {sc["name"]: sc for sc in docs["python"]["scenarios"]}
+        for name in sorted(g.keys() & p.keys()):
+            if g[name] != p[name]:
+                diff = sorted(k for k in g[name] if g[name][k] != p[name].get(k))
+                problems.append(f"{name!r}: go and python differ in {diff}")
+    if not fixture["scenarios"]:
+        problems.append("the fixture has no scenarios")
+    for m in problems:
+        print(f"  erasure-wire-check: {m}")
+    return not problems
+
+
+def check_probe(go_path: str, cases_path: str, py_path: str = "") -> bool:
+    """Pair 5: the startup probe's reports (check names, results, reasons) and the requests it sends.
+
+    Same method as check_wire: both public transit clients run every scenario of
+    fixtures/encryption_erasure_wire_cases.json against a real local HTTP server that plays scripted
+    answers. The hand-authored fixture says which requests must arrive (method, path, JSON body, in order
+    and count) and how the call must end; each language must match it, send only allowed headers with the
+    configured token, and the two outputs must be identical.
+    """
+    problems: list[str] = []
+    fixture = _load(cases_path)
+    allowed, required = set(fixture["allowed_headers"]), set(fixture["required_headers"])
+    want = {sc["name"]: sc["expect"] for sc in fixture["scenarios"]}
+    docs = {"go": _load(go_path)}
+    if py_path:
+        docs["python"] = _load(py_path)
+    for lang, doc in docs.items():
+        got = {sc["name"]: sc for sc in doc["scenarios"]}
+        for name in sorted(want.keys() - got.keys()):
+            problems.append(f"{lang}: scenario {name!r} was not run")
+        for name, exp in want.items():
+            sc = got.get(name)
+            if sc is None:
+                continue
+            seen = [{k: r[k] for k in ("method", "path", "body")} for r in sc["requests"]]
+            if seen != exp["requests"]:
+                problems.append(f"{lang}: {name!r}: requests {seen}, fixture expects {exp['requests']}")
+            if sc["checks"] != exp["checks"]:
+                problems.append(f"{lang}: {name!r}: checks {sc['checks']}, fixture says {exp['checks']}")
+            if sc["first_error"] != exp["first_error"]:
+                problems.append(f"{lang}: {name!r}: first error {sc['first_error']!r}, fixture says {exp['first_error']!r}")
+            for r in sc["requests"]:
+                names = set(r["headers"])
+                if not names <= allowed:
+                    problems.append(f"{lang}: {name!r}: headers beyond the allow-list: {sorted(names - allowed)}")
+                if not required <= names:
+                    problems.append(f"{lang}: {name!r}: a required header is missing: {sorted(required - names)}")
+                if not r["token_ok"]:
+                    problems.append(f"{lang}: {name!r}: X-Vault-Token was not the configured token")
+    if py_path:
+        g = {sc["name"]: sc for sc in docs["go"]["scenarios"]}
+        p = {sc["name"]: sc for sc in docs["python"]["scenarios"]}
+        for name in sorted(g.keys() & p.keys()):
+            if g[name] != p[name]:
+                diff = sorted(k for k in g[name] if g[name][k] != p[name].get(k))
+                problems.append(f"{name!r}: go and python differ in {diff}")
+    if not fixture["scenarios"]:
+        problems.append("the fixture has no scenarios")
+    for m in problems:
+        print(f"  probe-check: {m}")
+    return not problems
+
+
 def check_env(go_path: str, cases_path: str, py_path: str = "") -> bool:
     """Pair 5: the 'unknown is not local' rule (LLD 5.7, 12), as each transit client applies it.
 
@@ -1198,6 +1306,8 @@ CHECKS = {
     "nesting": check_nesting,
     "write": check_write,
     "write-wire": check_write_wire,
+    "erasure-wire": check_erasure_wire,
+    "probe": check_probe,
     "env": check_env,
     "encmetrics": check_encmetrics,
 }
