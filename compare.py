@@ -1030,6 +1030,92 @@ def check_wire(go_path: str, cases_path: str, py_path: str = "") -> bool:
     return not problems
 
 
+def check_write_wire(go_path: str, cases_path: str, py_path: str = "") -> bool:
+    """Pair 5: the write side's requests as they go over the wire (encrypt, datakey/wrapped, hmac, key read).
+
+    Same method as check_wire: both public transit clients run every scenario of
+    fixtures/encryption_write_wire_cases.json against a real local HTTP server that plays scripted
+    answers. The hand-authored fixture says which requests must arrive (method, path, JSON body, in order
+    and count) and how the call must end; each language must match it, send only allowed headers with the
+    configured token, and the two outputs must be identical.
+    """
+    problems: list[str] = []
+    fixture = _load(cases_path)
+    allowed, required = set(fixture["allowed_headers"]), set(fixture["required_headers"])
+    want = {sc["name"]: sc["expect"] for sc in fixture["scenarios"]}
+    docs = {"go": _load(go_path)}
+    if py_path:
+        docs["python"] = _load(py_path)
+    for lang, doc in docs.items():
+        got = {sc["name"]: sc for sc in doc["scenarios"]}
+        for name in sorted(want.keys() - got.keys()):
+            problems.append(f"{lang}: scenario {name!r} was not run")
+        for name, exp in want.items():
+            sc = got.get(name)
+            if sc is None:
+                continue
+            seen = [{k: r[k] for k in ("method", "path", "body")} for r in sc["requests"]]
+            if seen != exp["requests"]:
+                problems.append(f"{lang}: {name!r}: requests {seen}, fixture expects {exp['requests']}")
+            if sc["result"] != exp["result"]:
+                problems.append(f"{lang}: {name!r}: result {sc['result']}, fixture says {exp['result']}")
+            if sc["error"] != exp["error"]:
+                problems.append(f"{lang}: {name!r}: the call ended {sc['error']!r}, fixture says {exp['error']!r}")
+            for r in sc["requests"]:
+                names = set(r["headers"])
+                if not names <= allowed:
+                    problems.append(f"{lang}: {name!r}: headers beyond the allow-list: {sorted(names - allowed)}")
+                if not required <= names:
+                    problems.append(f"{lang}: {name!r}: a required header is missing: {sorted(required - names)}")
+                if not r["token_ok"]:
+                    problems.append(f"{lang}: {name!r}: X-Vault-Token was not the configured token")
+    if py_path:
+        g = {sc["name"]: sc for sc in docs["go"]["scenarios"]}
+        p = {sc["name"]: sc for sc in docs["python"]["scenarios"]}
+        for name in sorted(g.keys() & p.keys()):
+            if g[name] != p[name]:
+                diff = sorted(k for k in g[name] if g[name][k] != p[name].get(k))
+                problems.append(f"{name!r}: go and python differ in {diff}")
+    if not fixture["scenarios"]:
+        problems.append("the fixture has no scenarios")
+    for m in problems:
+        print(f"  write-wire-check: {m}")
+    return not problems
+
+
+def check_env(go_path: str, cases_path: str, py_path: str = "") -> bool:
+    """Pair 5: the 'unknown is not local' rule (LLD 5.7, 12), as each transit client applies it.
+
+    Each case builds a client under an environment (explicit name, APP_ENV, ENVIRONMENT) and a set of
+    settings; the hand-authored fixture says whether it must be accepted or refused as `config_invalid`. Each
+    language must match it and the two reports must be identical.
+    """
+    problems: list[str] = []
+    fixture = _load(cases_path)
+    want = {c["name"]: c["expect"] for c in fixture["cases"]}
+    docs = {"go": _load(go_path)}
+    if py_path:
+        docs["python"] = _load(py_path)
+    for lang, doc in docs.items():
+        got = {c["name"]: c["outcome"] for c in doc["cases"]}
+        for name, exp in want.items():
+            if name not in got:
+                problems.append(f"{lang}: case {name!r} was not run")
+            elif got[name] != exp:
+                problems.append(f"{lang}: {name!r}: outcome {got[name]!r}, fixture says {exp!r}")
+    if py_path:
+        g = {c["name"]: c["outcome"] for c in docs["go"]["cases"]}
+        p = {c["name"]: c["outcome"] for c in docs["python"]["cases"]}
+        for name in sorted(g.keys() & p.keys()):
+            if g[name] != p[name]:
+                problems.append(f"{name!r}: go says {g[name]!r}, python {p[name]!r}")
+    if not fixture["cases"]:
+        problems.append("the fixture has no cases")
+    for m in problems:
+        print(f"  env-check: {m}")
+    return not problems
+
+
 def check_nesting(go_path: str, cases_path: str, py_path: str = "") -> bool:
     """Pair 5: one public call is one operation (platform-encryption LLD-GAP 27).
 
@@ -1111,6 +1197,8 @@ CHECKS = {
     "wire": check_wire,
     "nesting": check_nesting,
     "write": check_write,
+    "write-wire": check_write_wire,
+    "env": check_env,
     "encmetrics": check_encmetrics,
 }
 

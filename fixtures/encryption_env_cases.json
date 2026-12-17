@@ -1,0 +1,306 @@
+{
+ "description": "The platform's 'unknown is not local' rule as platform-encryption's and platform-encryption-py's transit clients apply it (LLD 5.7, 12): which environment a client runs in (explicit name, then APP_ENV, then ENVIRONMENT; empty means unknown, which is not local) and which settings are legal only locally (http, a token file, a supplied http client, a missing CA file). Each case builds a client and reports the reason it was refused ('config_invalid') or '' when accepted; no OpenBao call is made. Hand-authored from the LLD. Not covered: an accepted production-shaped configuration (it needs a real CA certificate; each repository's own TLS suite covers it).",
+ "protocol": "platform-encryption v1",
+ "cases": [
+  {
+   "name": "explicit local allows http and a token file",
+   "env": {},
+   "environment": "local",
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": ""
+  },
+  {
+   "name": "explicit dev-local allows http and a token file",
+   "env": {},
+   "environment": "dev-local",
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": ""
+  },
+  {
+   "name": "the environment name is case and space insensitive",
+   "env": {},
+   "environment": "  LOCAL ",
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": ""
+  },
+  {
+   "name": "Dev-Local mixed case is local",
+   "env": {},
+   "environment": "Dev-Local",
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": ""
+  },
+  {
+   "name": "APP_ENV=local makes an unset environment local",
+   "env": {
+    "APP_ENV": "local"
+   },
+   "environment": null,
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": ""
+  },
+  {
+   "name": "ENVIRONMENT=local makes an unset environment local",
+   "env": {
+    "ENVIRONMENT": "local"
+   },
+   "environment": null,
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": ""
+  },
+  {
+   "name": "APP_ENV wins over ENVIRONMENT",
+   "env": {
+    "APP_ENV": "production",
+    "ENVIRONMENT": "local"
+   },
+   "environment": null,
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "APP_ENV=local wins over ENVIRONMENT=production",
+   "env": {
+    "APP_ENV": "local",
+    "ENVIRONMENT": "production"
+   },
+   "environment": null,
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": ""
+  },
+  {
+   "name": "an unset environment is not local",
+   "env": {},
+   "environment": null,
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "an empty explicit environment falls back to APP_ENV",
+   "env": {
+    "APP_ENV": "local"
+   },
+   "environment": "",
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": ""
+  },
+  {
+   "name": "an empty explicit environment with nothing set is not local",
+   "env": {},
+   "environment": "",
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "an explicit environment beats APP_ENV",
+   "env": {
+    "APP_ENV": "local"
+   },
+   "environment": "staging",
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "staging is not local",
+   "env": {},
+   "environment": "staging",
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "production refuses a token file",
+   "env": {},
+   "environment": "production",
+   "addr": "https://bao.test:8200",
+   "token_file": true,
+   "ca_file": "empty",
+   "auth_role": "ingestion",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "an unknown environment name is not local",
+   "env": {},
+   "environment": "unknown-env",
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "production refuses http",
+   "env": {},
+   "environment": "production",
+   "addr": "http://127.0.0.1:8200",
+   "token_file": false,
+   "ca_file": "empty",
+   "auth_role": "ingestion",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "production requires a CA file",
+   "env": {},
+   "environment": "production",
+   "addr": "https://bao.test:8200",
+   "token_file": false,
+   "ca_file": "",
+   "auth_role": "ingestion",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "production refuses a CA file that does not exist",
+   "env": {},
+   "environment": "production",
+   "addr": "https://bao.test:8200",
+   "token_file": false,
+   "ca_file": "missing",
+   "auth_role": "ingestion",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "production refuses a CA file with no certificate",
+   "env": {},
+   "environment": "production",
+   "addr": "https://bao.test:8200",
+   "token_file": false,
+   "ca_file": "empty",
+   "auth_role": "ingestion",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "production refuses a supplied http client",
+   "env": {},
+   "environment": "production",
+   "addr": "https://bao.test:8200",
+   "token_file": false,
+   "ca_file": "empty",
+   "auth_role": "ingestion",
+   "http_client": true,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "local without a token file needs an auth role",
+   "env": {},
+   "environment": "local",
+   "addr": "http://127.0.0.1:8200",
+   "token_file": false,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "local with an auth role uses Kubernetes login and is accepted",
+   "env": {},
+   "environment": "local",
+   "addr": "http://127.0.0.1:8200",
+   "token_file": false,
+   "ca_file": "",
+   "auth_role": "ingestion",
+   "http_client": false,
+   "expect": ""
+  },
+  {
+   "name": "local accepts a supplied http client",
+   "env": {},
+   "environment": "local",
+   "addr": "http://127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": true,
+   "expect": ""
+  },
+  {
+   "name": "an address with a path is refused",
+   "env": {},
+   "environment": "local",
+   "addr": "http://127.0.0.1:8200/v1",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "an address with credentials is refused",
+   "env": {},
+   "environment": "local",
+   "addr": "http://user:pw@127.0.0.1:8200",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": "config_invalid"
+  },
+  {
+   "name": "an address without a host is refused",
+   "env": {},
+   "environment": "local",
+   "addr": "http://",
+   "token_file": true,
+   "ca_file": "",
+   "auth_role": "",
+   "http_client": false,
+   "expect": "config_invalid"
+  }
+ ]
+}

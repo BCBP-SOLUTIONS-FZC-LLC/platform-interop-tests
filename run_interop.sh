@@ -617,6 +617,38 @@ else
     python3 "$ROOT/compare.py" write "$ROOT/.build/go_write.json" "$WRITE_CASES" ${PY_WRITE_ARGS[@]+"${PY_WRITE_ARGS[@]}"} \
       && pass "write-check: stored lookup-hash form and version as the fixture says${PY_ENC_NOTE:+ in both languages}" \
       || fail "write-check: a stored-form or version case differs from the fixture or the other language (see output above)"
+
+    # write-wire-check: the write side's requests over the wire (encrypt, datakey/wrapped, hmac, key read) against a scripted local server
+    WRITE_WIRE_CHECK_CASES="$ROOT/fixtures/encryption_write_wire_cases.json"
+    "$ENC_BIN" write-wire-check "$WRITE_WIRE_CHECK_CASES" > "$ROOT/.build/go_write_wire_check.json" 2>"$ROOT/.build/go_write_wire_check.err" \
+      && pass "encryption-probe write-wire-check ran" \
+      || fail "encryption-probe write-wire-check crashed: $(cat "$ROOT/.build/go_write_wire_check.err")"
+    PY_WRITE_WIRE_CHECK_ARGS=()
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      "${PY_RUN[@]}" write-wire-check "$WRITE_WIRE_CHECK_CASES" > "$ROOT/.build/py_write_wire_check.json" 2>"$ROOT/.build/py_write_wire_check.err" \
+        && pass "python-probe write-wire-check ran" \
+        || fail "python-probe write-wire-check crashed: $(cat "$ROOT/.build/py_write_wire_check.err")"
+      PY_WRITE_WIRE_CHECK_ARGS=("$ROOT/.build/py_write_wire_check.json")
+    fi
+    python3 "$ROOT/compare.py" write-wire "$ROOT/.build/go_write_wire_check.json" "$WRITE_WIRE_CHECK_CASES" ${PY_WRITE_WIRE_CHECK_ARGS[@]+"${PY_WRITE_WIRE_CHECK_ARGS[@]}"} \
+      && pass "write-wire-check: encrypt, wrapped data key, hmac and key-read requests and results as the fixture says${PY_ENC_NOTE:+ in both languages}" \
+      || fail "write-wire-check: a request or result differs from the fixture or the other language (see output above)"
+
+    # env-check: the 'unknown is not local' rule (environment resolution and the local-only settings)
+    ENV_CHECK_CASES="$ROOT/fixtures/encryption_env_cases.json"
+    "$ENC_BIN" env-check "$ENV_CHECK_CASES" > "$ROOT/.build/go_env_check.json" 2>"$ROOT/.build/go_env_check.err" \
+      && pass "encryption-probe env-check ran" \
+      || fail "encryption-probe env-check crashed: $(cat "$ROOT/.build/go_env_check.err")"
+    PY_ENV_CHECK_ARGS=()
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      "${PY_RUN[@]}" env-check "$ENV_CHECK_CASES" > "$ROOT/.build/py_env_check.json" 2>"$ROOT/.build/py_env_check.err" \
+        && pass "python-probe env-check ran" \
+        || fail "python-probe env-check crashed: $(cat "$ROOT/.build/py_env_check.err")"
+      PY_ENV_CHECK_ARGS=("$ROOT/.build/py_env_check.json")
+    fi
+    python3 "$ROOT/compare.py" env "$ROOT/.build/go_env_check.json" "$ENV_CHECK_CASES" ${PY_ENV_CHECK_ARGS[@]+"${PY_ENV_CHECK_ARGS[@]}"} \
+      && pass "env-check: environment resolution and the local-only refusals as the fixture says${PY_ENC_NOTE:+ in both languages}" \
+      || fail "env-check: an environment case differs from the fixture or the other language (see output above)"
   fi
 fi
 

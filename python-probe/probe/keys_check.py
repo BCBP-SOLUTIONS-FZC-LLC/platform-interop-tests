@@ -10,7 +10,7 @@ from typing import Any
 
 import httpx
 from platform_encryption import keys, transit
-from platform_encryption.errors import EncryptionError, reason_of
+from platform_encryption.errors import EncryptionError, InvalidInputError, reason_of
 
 from probe.util import print_json
 
@@ -23,7 +23,7 @@ def _key_name(template: str, tenant: str) -> tuple[str, BaseException | None]:
     try:
         parsed = uuid.UUID(tenant)
     except ValueError:
-        return "", keys.InvalidInputError("not a uuid")
+        return "", InvalidInputError("not a uuid")
     try:
         return keys.key_name(template, parsed), None
     except EncryptionError as exc:

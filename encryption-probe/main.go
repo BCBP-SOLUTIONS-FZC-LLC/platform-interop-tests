@@ -54,10 +54,14 @@ func main() {
 			run = runNestingCheck
 		case "write-check":
 			run = runWriteCheck
+		case "write-wire-check":
+			run = runWriteWireCheck
+		case "env-check":
+			run = runEnvCheck
 		}
 	}
 	if run == nil {
-		fmt.Fprintln(os.Stderr, "usage: encryption-probe <encryption-check|reader-check <golden/v1 directory>|classify-check <observed-errors.json>|config-check <cases.json>|keys-check <golden/v1 directory> <cases.json>|limits-check <golden/v1 directory> <cases.json>|wire-check <cases.json>|nesting-check <cases.json>|write-check <cases.json>|enc-metrics-check>")
+		fmt.Fprintln(os.Stderr, "usage: encryption-probe <encryption-check|reader-check <golden/v1 directory>|classify-check <observed-errors.json>|config-check <cases.json>|keys-check <golden/v1 directory> <cases.json>|limits-check <golden/v1 directory> <cases.json>|wire-check <cases.json>|nesting-check <cases.json>|write-check <cases.json>|write-wire-check <cases.json>|env-check <cases.json>|enc-metrics-check>")
 		os.Exit(2)
 	}
 	if err := run(os.Args[2:]); err != nil {
