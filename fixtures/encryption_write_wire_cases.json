@@ -1,0 +1,1182 @@
+{
+ "description": "The write side's requests as they go over the wire (encrypt, datakey/wrapped, hmac, key read) from platform-encryption's and platform-encryption-py's public transit clients, each run against a real local HTTP server that plays scripted answers (token-file mode, local environment). Hand-authored from LLD 7.1 and the pe1 context formula, not generated from either library. Headers are checked as in wire-check. Not covered: datakey/plaintext (its answer carries a key, and the route is internal to each library), the 4 MiB plaintext refusal (limits-check covers the constants) and login (see the README: Go's public API cannot set the JWT path).",
+ "protocol": "platform-encryption v1",
+ "token": "s.fixture",
+ "allowed_headers": [
+  "x-vault-token",
+  "content-type",
+  "accept"
+ ],
+ "required_headers": [
+  "x-vault-token"
+ ],
+ "tenants": {
+  "a": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1"
+ },
+ "row": "7f3a9d52-6b84-4c1e-a0f7-5e2d8b9c41c2",
+ "table": "document_version",
+ "templates": {
+  "documents": "tender-document-{tenant_id}",
+  "records": "tender-erasure-{tenant_id}"
+ },
+ "scenarios": [
+  {
+   "name": "encrypt sends plaintext and the pe1 context",
+   "op": "encrypt",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "ciphertext": "vault:v2:Y3Q=",
+       "key_version": 2
+      }
+     }
+    }
+   ],
+   "plaintext_b64": "cGxhaW50ZXh0",
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "plaintext": "cGxhaW50ZXh0",
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+      }
+     }
+    ],
+    "result": {
+     "value": "vault:v2:Y3Q=",
+     "version": null
+    },
+    "error": ""
+   }
+  },
+  {
+   "name": "encrypt of empty plaintext still sends an empty plaintext field",
+   "op": "encrypt",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "ciphertext": "vault:v1:Y3Q="
+      }
+     }
+    }
+   ],
+   "plaintext_b64": "",
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "plaintext": "",
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+      }
+     }
+    ],
+    "result": {
+     "value": "vault:v1:Y3Q=",
+     "version": null
+    },
+    "error": ""
+   }
+  },
+  {
+   "name": "encrypt on a custom mount",
+   "op": "encrypt",
+   "mount": "kv-transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "ciphertext": "vault:v1:Y3Q="
+      }
+     }
+    }
+   ],
+   "plaintext_b64": "cGxhaW50ZXh0",
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/kv-transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "plaintext": "cGxhaW50ZXh0",
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+      }
+     }
+    ],
+    "result": {
+     "value": "vault:v1:Y3Q=",
+     "version": null
+    },
+    "error": ""
+   }
+  },
+  {
+   "name": "encrypt with the records purpose uses the erasure key",
+   "op": "encrypt",
+   "mount": "transit",
+   "purpose": "records",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "ciphertext": "vault:v1:Y3Q="
+      }
+     }
+    }
+   ],
+   "plaintext_b64": "cGxhaW50ZXh0",
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/encrypt/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "plaintext": "cGxhaW50ZXh0",
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+      }
+     }
+    ],
+    "result": {
+     "value": "vault:v1:Y3Q=",
+     "version": null
+    },
+    "error": ""
+   }
+  },
+  {
+   "name": "encrypt answer without a ciphertext is a protocol error",
+   "op": "encrypt",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {}
+     }
+    }
+   ],
+   "plaintext_b64": "cGxhaW50ZXh0",
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "plaintext": "cGxhaW50ZXh0",
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+      }
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "protocol_error"
+   }
+  },
+  {
+   "name": "encrypt answer that is not a vault token is a protocol error",
+   "op": "encrypt",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "ciphertext": "not-a-token"
+      }
+     }
+    }
+   ],
+   "plaintext_b64": "cGxhaW50ZXh0",
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "plaintext": "cGxhaW50ZXh0",
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+      }
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "protocol_error"
+   }
+  },
+  {
+   "name": "encrypt 403 with a static token is access_denied and is not retried",
+   "op": "encrypt",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 403,
+     "json": {
+      "errors": [
+       "permission denied"
+      ]
+     }
+    }
+   ],
+   "plaintext_b64": "cGxhaW50ZXh0",
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "plaintext": "cGxhaW50ZXh0",
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+      }
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "access_denied"
+   }
+  },
+  {
+   "name": "encrypt 500 is retried once and then engine_unavailable",
+   "op": "encrypt",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 500,
+     "json": {
+      "errors": [
+       "boom"
+      ]
+     }
+    }
+   ],
+   "plaintext_b64": "cGxhaW50ZXh0",
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "plaintext": "cGxhaW50ZXh0",
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "plaintext": "cGxhaW50ZXh0",
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+      }
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "engine_unavailable"
+   }
+  },
+  {
+   "name": "encrypt 500 then success is retried",
+   "op": "encrypt",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 500,
+     "json": {
+      "errors": [
+       "boom"
+      ]
+     }
+    },
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "ciphertext": "vault:v1:Y3Q="
+      }
+     }
+    }
+   ],
+   "plaintext_b64": "cGxhaW50ZXh0",
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "plaintext": "cGxhaW50ZXh0",
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+      }
+     },
+     {
+      "method": "POST",
+      "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "plaintext": "cGxhaW50ZXh0",
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+      }
+     }
+    ],
+    "result": {
+     "value": "vault:v1:Y3Q=",
+     "version": null
+    },
+    "error": ""
+   }
+  },
+  {
+   "name": "encrypt 500 with retries none is sent once",
+   "op": "encrypt",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": 0,
+   "script": [
+    {
+     "status": 500,
+     "json": {
+      "errors": [
+       "boom"
+      ]
+     }
+    }
+   ],
+   "plaintext_b64": "cGxhaW50ZXh0",
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/encrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "plaintext": "cGxhaW50ZXh0",
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+      }
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "engine_unavailable"
+   }
+  },
+  {
+   "name": "wrapped data key request asks for 256 bits under the pe1 context",
+   "op": "datakey_wrapped",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "ciphertext": "vault:v3:d3JhcHBlZA==",
+       "key_version": 3
+      }
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/datakey/wrapped/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg==",
+       "bits": 256
+      }
+     }
+    ],
+    "result": {
+     "value": "vault:v3:d3JhcHBlZA==",
+     "version": 3
+    },
+    "error": ""
+   }
+  },
+  {
+   "name": "wrapped data key whose key_version differs from its token is a protocol error",
+   "op": "datakey_wrapped",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "ciphertext": "vault:v3:d3JhcHBlZA==",
+       "key_version": 2
+      }
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/datakey/wrapped/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg==",
+       "bits": 256
+      }
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "protocol_error"
+   }
+  },
+  {
+   "name": "wrapped data key without key_version is a protocol error",
+   "op": "datakey_wrapped",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "ciphertext": "vault:v3:d3JhcHBlZA=="
+      }
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/datakey/wrapped/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg==",
+       "bits": 256
+      }
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "protocol_error"
+   }
+  },
+  {
+   "name": "wrapped data key at version 1",
+   "op": "datakey_wrapped",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "ciphertext": "vault:v1:d3JhcHBlZA==",
+       "key_version": 1
+      }
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/datakey/wrapped/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": {
+       "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg==",
+       "bits": 256
+      }
+     }
+    ],
+    "result": {
+     "value": "vault:v1:d3JhcHBlZA==",
+     "version": 1
+    },
+    "error": ""
+   }
+  },
+  {
+   "name": "hmac at the latest version omits key_version",
+   "op": "hmac",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "hmac": "vault:v4:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      }
+     }
+    }
+   ],
+   "plaintext_b64": "YWxpY2VAZXhhbXBsZS50ZXN0",
+   "key_version": 0,
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/hmac/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/sha2-256",
+      "body": {
+       "input": "YWxpY2VAZXhhbXBsZS50ZXN0"
+      }
+     }
+    ],
+    "result": {
+     "value": "v4:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+     "version": null
+    },
+    "error": ""
+   }
+  },
+  {
+   "name": "hmac at a pinned version sends key_version",
+   "op": "hmac",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "hmac": "vault:v2:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      }
+     }
+    }
+   ],
+   "plaintext_b64": "YWxpY2VAZXhhbXBsZS50ZXN0",
+   "key_version": 2,
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/hmac/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/sha2-256",
+      "body": {
+       "input": "YWxpY2VAZXhhbXBsZS50ZXN0",
+       "key_version": 2
+      }
+     }
+    ],
+    "result": {
+     "value": "v2:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+     "version": null
+    },
+    "error": ""
+   }
+  },
+  {
+   "name": "hmac answer at another version than asked is a protocol error",
+   "op": "hmac",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "hmac": "vault:v3:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      }
+     }
+    }
+   ],
+   "plaintext_b64": "YWxpY2VAZXhhbXBsZS50ZXN0",
+   "key_version": 2,
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/hmac/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/sha2-256",
+      "body": {
+       "input": "YWxpY2VAZXhhbXBsZS50ZXN0",
+       "key_version": 2
+      }
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "protocol_error"
+   }
+  },
+  {
+   "name": "hmac answer that is not 32 bytes is a protocol error (LLD 7.1 rule 5: the engine answered badly)",
+   "op": "hmac",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "hmac": "vault:v1:c2hvcnQ="
+      }
+     }
+    }
+   ],
+   "plaintext_b64": "YWxpY2VAZXhhbXBsZS50ZXN0",
+   "key_version": 0,
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/hmac/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/sha2-256",
+      "body": {
+       "input": "YWxpY2VAZXhhbXBsZS50ZXN0"
+      }
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "protocol_error"
+   }
+  },
+  {
+   "name": "hmac with a negative key version is invalid input and sends nothing",
+   "op": "hmac",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "hmac": "vault:v1:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      }
+     }
+    }
+   ],
+   "plaintext_b64": "YWxpY2VAZXhhbXBsZS50ZXN0",
+   "key_version": -1,
+   "expect": {
+    "requests": [],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "invalid_input"
+   }
+  },
+  {
+   "name": "hmac 403 is access_denied",
+   "op": "hmac",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 403,
+     "json": {
+      "errors": [
+       "permission denied"
+      ]
+     }
+    }
+   ],
+   "plaintext_b64": "YWxpY2VAZXhhbXBsZS50ZXN0",
+   "key_version": 0,
+   "expect": {
+    "requests": [
+     {
+      "method": "POST",
+      "path": "/v1/transit/hmac/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/sha2-256",
+      "body": {
+       "input": "YWxpY2VAZXhhbXBsZS50ZXN0"
+      }
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "access_denied"
+   }
+  },
+  {
+   "name": "latest version reads the erasure key and returns its latest version",
+   "op": "latest_version",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "type": "aes256-gcm96",
+       "derived": true,
+       "convergent_encryption": false,
+       "exportable": false,
+       "allow_plaintext_backup": false,
+       "latest_version": 3
+      }
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": null
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": 3
+    },
+    "error": ""
+   }
+  },
+  {
+   "name": "check_key reads the key of the given purpose",
+   "op": "check_key",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "type": "aes256-gcm96",
+       "derived": true,
+       "convergent_encryption": false,
+       "exportable": false,
+       "allow_plaintext_backup": false,
+       "latest_version": 3
+      }
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": null
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": 3
+    },
+    "error": ""
+   }
+  },
+  {
+   "name": "a key that is not derived is key_misconfigured",
+   "op": "latest_version",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "type": "aes256-gcm96",
+       "derived": false,
+       "convergent_encryption": false,
+       "exportable": false,
+       "allow_plaintext_backup": false,
+       "latest_version": 3
+      }
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": null
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "key_misconfigured"
+   }
+  },
+  {
+   "name": "a key of another type is key_misconfigured",
+   "op": "latest_version",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "type": "chacha20-poly1305",
+       "derived": true,
+       "convergent_encryption": false,
+       "exportable": false,
+       "allow_plaintext_backup": false,
+       "latest_version": 3
+      }
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": null
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "key_misconfigured"
+   }
+  },
+  {
+   "name": "a convergent key is key_misconfigured",
+   "op": "latest_version",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "type": "aes256-gcm96",
+       "derived": true,
+       "convergent_encryption": true,
+       "exportable": false,
+       "allow_plaintext_backup": false,
+       "latest_version": 3
+      }
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": null
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "key_misconfigured"
+   }
+  },
+  {
+   "name": "an exportable key is key_misconfigured",
+   "op": "latest_version",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "type": "aes256-gcm96",
+       "derived": true,
+       "convergent_encryption": false,
+       "exportable": true,
+       "allow_plaintext_backup": false,
+       "latest_version": 3
+      }
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": null
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "key_misconfigured"
+   }
+  },
+  {
+   "name": "a key that allows plaintext backup is key_misconfigured",
+   "op": "latest_version",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "type": "aes256-gcm96",
+       "derived": true,
+       "convergent_encryption": false,
+       "exportable": false,
+       "allow_plaintext_backup": true,
+       "latest_version": 3
+      }
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": null
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "key_misconfigured"
+   }
+  },
+  {
+   "name": "a key read without the configuration fields is a protocol error",
+   "op": "latest_version",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 200,
+     "json": {
+      "data": {
+       "latest_version": 3
+      }
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": null
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "protocol_error"
+   }
+  },
+  {
+   "name": "a missing key (404 with an empty error list) is key_missing",
+   "op": "latest_version",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 404,
+     "json": {
+      "errors": []
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": null
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "key_missing"
+   }
+  },
+  {
+   "name": "a 404 that names something else is not a missing key",
+   "op": "latest_version",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 404,
+     "json": {
+      "errors": [
+       "no handler for route"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": null
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "protocol_error"
+   }
+  },
+  {
+   "name": "key read 403 is access_denied",
+   "op": "latest_version",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 403,
+     "json": {
+      "errors": [
+       "permission denied"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": null
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "access_denied"
+   }
+  },
+  {
+   "name": "key read 503 is retried then engine_unavailable",
+   "op": "latest_version",
+   "mount": "transit",
+   "purpose": "documents",
+   "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+   "retries": null,
+   "script": [
+    {
+     "status": 503,
+     "json": {
+      "errors": [
+       "sealed"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "requests": [
+     {
+      "method": "GET",
+      "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": null
+     },
+     {
+      "method": "GET",
+      "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "body": null
+     }
+    ],
+    "result": {
+     "value": "",
+     "version": null
+    },
+    "error": "engine_unavailable"
+   }
+  }
+ ]
+}

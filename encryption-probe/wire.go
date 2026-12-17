@@ -90,7 +90,24 @@ func runWireCheck(args []string) error {
 	})
 }
 
-func runWireScenario(sc wireScenario, token, row, table string, templates map[string]string, tokenFile string) (map[string]any, error) {
+// scriptServer is a real local HTTP server that plays scripted answers in order (the last one repeats)
+// and records every request that arrives. Shared by wire-check and write-wire-check.
+type scriptServer struct {
+	*httptest.Server
+	mu   *sync.Mutex
+	seen *[]map[string]any
+}
+
+func (s scriptServer) requests() []map[string]any {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if *s.seen == nil {
+		return []map[string]any{}
+	}
+	return *s.seen
+}
+
+func newScriptServer(script []wireResponse, token string) scriptServer {
 	var mu sync.Mutex
 	var seen []map[string]any
 	n := 0
@@ -110,14 +127,14 @@ func runWireScenario(sc wireScenario, token, row, table string, templates map[st
 			"method": r.Method, "path": r.URL.Path, "headers": names,
 			"token_ok": r.Header.Get("X-Vault-Token") == token, "body": parsed,
 		})
-		i := min(n, len(sc.Script)-1)
+		i := min(n, len(script)-1)
 		n++
 		mu.Unlock()
 		if i < 0 {
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
-		resp := sc.Script[i]
+		resp := script[i]
 		for k, v := range resp.Headers {
 			w.Header().Set(k, v)
 		}
@@ -134,6 +151,11 @@ func runWireScenario(sc wireScenario, token, row, table string, templates map[st
 			_, _ = w.Write([]byte(strings.Repeat(" ", pad)))
 		}
 	}))
+	return scriptServer{Server: srv, mu: &mu, seen: &seen}
+}
+
+func runWireScenario(sc wireScenario, token, row, table string, templates map[string]string, tokenFile string) (map[string]any, error) {
+	srv := newScriptServer(sc.Script, token)
 	defer srv.Close()
 
 	tpls := map[keys.Purpose]string{}
@@ -172,12 +194,7 @@ func runWireScenario(sc wireScenario, token, row, table string, templates map[st
 		}
 		results = append(results, map[string]any{"plaintext": pt, "error": class(r.Err)})
 	}
-	mu.Lock()
-	defer mu.Unlock()
-	if seen == nil {
-		seen = []map[string]any{}
-	}
-	return map[string]any{"name": sc.Name, "requests": seen, "results": results, "error": class(err)}, nil
+	return map[string]any{"name": sc.Name, "requests": srv.requests(), "results": results, "error": class(err)}, nil
 }
 
 func firstNonEmpty(a, b string) string {
