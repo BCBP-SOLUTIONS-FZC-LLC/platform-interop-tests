@@ -11,6 +11,10 @@
 //
 //	encryption-probe reader-check <golden/v1 directory>
 //	encryption-probe enc-metrics-check
+//	encryption-probe config-check <cases.json>
+//	encryption-probe keys-check <golden/v1 directory> <cases.json>
+//	encryption-probe limits-check <golden/v1 directory> <cases.json>
+//	encryption-probe wire-check <cases.json>
 //
 // What is covered (no OpenBao needed): sealed object parts under the fixed golden data key
 // (objects.json, empty.json), the pe1 context bytes (contexts.json) and the vault:v<N>: parsing
@@ -30,14 +34,24 @@ func main() {
 		switch os.Args[1] {
 		case "encryption-check":
 			run = runEncryptionCheck
+		case "classify-check":
+			run = runClassifyCheck
 		case "reader-check":
 			run = runReaderCheck
 		case "enc-metrics-check":
 			run = runEncMetricsCheck
+		case "config-check":
+			run = runConfigCheck
+		case "keys-check":
+			run = runKeysCheck
+		case "limits-check":
+			run = runLimitsCheck
+		case "wire-check":
+			run = runWireCheck
 		}
 	}
 	if run == nil {
-		fmt.Fprintln(os.Stderr, "usage: encryption-probe <encryption-check|reader-check <golden/v1 directory>|enc-metrics-check>")
+		fmt.Fprintln(os.Stderr, "usage: encryption-probe <encryption-check|reader-check <golden/v1 directory>|classify-check <observed-errors.json>|config-check <cases.json>|keys-check <golden/v1 directory> <cases.json>|limits-check <golden/v1 directory> <cases.json>|wire-check <cases.json>|enc-metrics-check>")
 		os.Exit(2)
 	}
 	if err := run(os.Args[2:]); err != nil {

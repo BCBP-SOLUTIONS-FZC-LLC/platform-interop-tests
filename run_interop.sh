@@ -472,6 +472,26 @@ else
       && pass "reader-check: every truncation vector ends as the fixture says${PY_ENC_NOTE:+ in both languages}" \
       || fail "reader-check: a truncation vector differs from the fixture or the other language (see output above)"
 
+    # --- pair 5: classify-check (every recorded OpenBao decrypt answer, classified by both libraries) ---
+    OBSERVED_ERRORS="$ENC_DIR/internal/core/classify/testdata/openbao_openbao_2.7.3-errors.json"
+    if [ -f "$OBSERVED_ERRORS" ]; then
+      "$ENC_BIN" classify-check "$OBSERVED_ERRORS" > "$ROOT/.build/go_classify.json" 2>"$ROOT/.build/go_classify.err" \
+        && pass "encryption-probe classify-check ran" \
+        || fail "encryption-probe classify-check crashed: $(cat "$ROOT/.build/go_classify.err")"
+      PY_CLS_ARGS=()
+      if [ "$HAVE_ENC_PY" = 1 ]; then
+        "${PY_RUN[@]}" classify-check "$OBSERVED_ERRORS" > "$ROOT/.build/py_classify.json" 2>"$ROOT/.build/py_classify.err" \
+          && pass "python-probe classify-check ran" \
+          || fail "python-probe classify-check crashed: $(cat "$ROOT/.build/py_classify.err")"
+        PY_CLS_ARGS=("$ROOT/.build/py_classify.json")
+      fi
+      python3 "$ROOT/compare.py" classify "$ROOT/.build/go_classify.json" ${PY_CLS_ARGS[@]+"${PY_CLS_ARGS[@]}"} \
+        && pass "classify-check: recorded OpenBao answers classified${PY_ENC_NOTE:+ identically in both languages}; LLD-GAP 49 answers are tampered" \
+        || fail "classify-check: a recorded answer is classified differently (see output above)"
+    else
+      echo "  SKIP: $OBSERVED_ERRORS not found (an older platform-encryption checkout)"
+    fi
+
     # --- pair 5: enc-metrics-check (platform_encryption_* contract, no OpenBao) ---
     # Each library registers its collectors against the registry its gincommon / fastapicommon
     # carries; the two registries must agree entry for entry and neither may warn.
@@ -494,6 +514,77 @@ else
     python3 "$ROOT/compare.py" encmetrics "$ROOT/.build/go_encmetrics.json" ${PY_ENCM_ARGS[@]+"${PY_ENCM_ARGS[@]}"} \
       && pass "enc-metrics-check: ${ENCM_NOTE}approved platform_encryption_* registry entries; no registration warnings" \
       || fail "enc-metrics-check: platform_encryption_* contracts differ (see output above)"
+
+    # --- pair 5: config-check, keys-check, limits-check, wire-check (no OpenBao) ---
+    # Each fixture is hand-authored from the LLD, not generated from either library: both languages must
+    # give the fixture's answer (so neither can drift while the other follows) and agree with each other.
+    echo
+    echo "== pair 5: config / keys / limits / wire =="
+    CFG_CASES="$ROOT/fixtures/encryption_config_cases.json"
+    KEYS_CASES="$ROOT/fixtures/encryption_keys_cases.json"
+    LIMITS_CASES="$ROOT/fixtures/encryption_limits_cases.json"
+    WIRE_CASES="$ROOT/fixtures/encryption_wire_cases.json"
+
+    # config-check: the LLD section 12 environment variables (pkg/config.FromLookup, config.from_lookup)
+    "$ENC_BIN" config-check "$CFG_CASES" > "$ROOT/.build/go_config.json" 2>"$ROOT/.build/go_config.err" \
+      && pass "encryption-probe config-check ran" \
+      || fail "encryption-probe config-check crashed: $(cat "$ROOT/.build/go_config.err")"
+    PY_CFG_ARGS=()
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      "${PY_RUN[@]}" config-check "$CFG_CASES" > "$ROOT/.build/py_config.json" 2>"$ROOT/.build/py_config.err" \
+        && pass "python-probe config-check ran" \
+        || fail "python-probe config-check crashed: $(cat "$ROOT/.build/py_config.err")"
+      PY_CFG_ARGS=("$ROOT/.build/py_config.json")
+    fi
+    python3 "$ROOT/compare.py" config "$ROOT/.build/go_config.json" "$CFG_CASES" ${PY_CFG_ARGS[@]+"${PY_CFG_ARGS[@]}"} \
+      && pass "config-check: every environment case read as the fixture says${PY_ENC_NOTE:+ in both languages}" \
+      || fail "config-check: an environment case differs from the fixture or the other language (see output above)"
+
+    # keys-check: key templates, template sets, key names, purpose selection (golden purposes.json + cases)
+    "$ENC_BIN" keys-check "$GOLDEN_DIR" "$KEYS_CASES" > "$ROOT/.build/go_keys.json" 2>"$ROOT/.build/go_keys.err" \
+      && pass "encryption-probe keys-check ran" \
+      || fail "encryption-probe keys-check crashed: $(cat "$ROOT/.build/go_keys.err")"
+    PY_KEYS_ARGS=()
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      "${PY_RUN[@]}" keys-check "$GOLDEN_DIR" "$KEYS_CASES" > "$ROOT/.build/py_keys.json" 2>"$ROOT/.build/py_keys.err" \
+        && pass "python-probe keys-check ran" \
+        || fail "python-probe keys-check crashed: $(cat "$ROOT/.build/py_keys.err")"
+      PY_KEYS_ARGS=("$ROOT/.build/py_keys.json")
+    fi
+    python3 "$ROOT/compare.py" keys "$ROOT/.build/go_keys.json" "$GOLDEN_DIR" "$KEYS_CASES" ${PY_KEYS_ARGS[@]+"${PY_KEYS_ARGS[@]}"} \
+      && pass "keys-check: templates, template sets, key names and purpose selection as the fixture says${PY_ENC_NOTE:+ in both languages}" \
+      || fail "keys-check: a template, set, key name or purpose case differs (see output above)"
+
+    # limits-check: format constants, Reader construction rules, SealPart/OpenPart bounds, W3
+    "$ENC_BIN" limits-check "$GOLDEN_DIR" "$LIMITS_CASES" > "$ROOT/.build/go_limits.json" 2>"$ROOT/.build/go_limits.err" \
+      && pass "encryption-probe limits-check ran" \
+      || fail "encryption-probe limits-check crashed: $(cat "$ROOT/.build/go_limits.err")"
+    PY_LIM_ARGS=()
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      "${PY_RUN[@]}" limits-check "$GOLDEN_DIR" "$LIMITS_CASES" > "$ROOT/.build/py_limits.json" 2>"$ROOT/.build/py_limits.err" \
+        && pass "python-probe limits-check ran" \
+        || fail "python-probe limits-check crashed: $(cat "$ROOT/.build/py_limits.err")"
+      PY_LIM_ARGS=("$ROOT/.build/py_limits.json")
+    fi
+    python3 "$ROOT/compare.py" limits "$ROOT/.build/go_limits.json" "$LIMITS_CASES" ${PY_LIM_ARGS[@]+"${PY_LIM_ARGS[@]}"} \
+      && pass "limits-check: constants, Reader bounds and SealPart/OpenPart bounds as the fixture says${PY_ENC_NOTE:+ in both languages}" \
+      || fail "limits-check: a limit differs from the fixture or the other language (see output above)"
+
+    # wire-check: the decrypt requests each client sends to a real local HTTP server, and how it
+    # treats scripted answers (retries, redirects, a 403, malformed tokens, mixed batches)
+    "$ENC_BIN" wire-check "$WIRE_CASES" > "$ROOT/.build/go_wire.json" 2>"$ROOT/.build/go_wire.err" \
+      && pass "encryption-probe wire-check ran" \
+      || fail "encryption-probe wire-check crashed: $(cat "$ROOT/.build/go_wire.err")"
+    PY_WIRE_ARGS=()
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      "${PY_RUN[@]}" wire-check "$WIRE_CASES" > "$ROOT/.build/py_wire.json" 2>"$ROOT/.build/py_wire.err" \
+        && pass "python-probe wire-check ran" \
+        || fail "python-probe wire-check crashed: $(cat "$ROOT/.build/py_wire.err")"
+      PY_WIRE_ARGS=("$ROOT/.build/py_wire.json")
+    fi
+    python3 "$ROOT/compare.py" wire "$ROOT/.build/go_wire.json" "$WIRE_CASES" ${PY_WIRE_ARGS[@]+"${PY_WIRE_ARGS[@]}"} \
+      && pass "wire-check: requests, retries, redirects and answers as the fixture says${PY_ENC_NOTE:+ in both languages}" \
+      || fail "wire-check: a request or an outcome differs from the fixture or the other language (see output above)"
   fi
 fi
 

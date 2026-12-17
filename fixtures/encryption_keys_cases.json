@@ -1,0 +1,304 @@
+{
+  "description": "Key templates, template sets, key names and purpose selection for platform-encryption's pkg/keys and transit client and platform-encryption-py's keys and transit modules (LLD 4.4, 5.7, PE-D-8). The rule is the LLD's: a template holds {tenant_id} exactly once and every other character is from [a-z0-9_-]; two purposes must name different keys; a key name is the template filled with the canonical lower-case tenant UUID. Hand-authored from the LLD, not generated from either library. The golden purposes.json is checked as well (compare.py keys).",
+  "protocol": "platform-encryption v1",
+  "valid_templates": [
+    "{tenant_id}",
+    "a-{tenant_id}",
+    "{tenant_id}-a",
+    "a_b-{tenant_id}-c9",
+    "tender-erasure-{tenant_id}",
+    "a--{tenant_id}",
+    "0{tenant_id}",
+    "a-{tenant_id}-",
+    "-{tenant_id}",
+    "_{tenant_id}_"
+  ],
+  "invalid_templates": [
+    "",
+    "x",
+    "{tenant_id}{tenant_id}",
+    "A-{tenant_id}",
+    "a/{tenant_id}",
+    "a.{tenant_id}",
+    "a {tenant_id}",
+    "a-{tenant_id}-{x}",
+    "{TENANT_ID}",
+    "{tenant}",
+    "a-{tenant_id",
+    "a-{tenant_id}}",
+    "a-{{tenant_id}",
+    "é-{tenant_id}",
+    "a\n{tenant_id}",
+    "a-{tenant_id}\n",
+    "\n{tenant_id}",
+    "a-{ tenant_id }",
+    "../{tenant_id}",
+    "a/../b-{tenant_id}",
+    "a\t{tenant_id}",
+    "a:{tenant_id}",
+    "a%{tenant_id}",
+    "a-{tenant_id}-{tenant_id}",
+    "a-{tenant_id",
+    "{tenant_id} ",
+    "١-{tenant_id}",
+    "a\u0000{tenant_id}"
+  ],
+  "sets": [
+    {
+      "name": "distinct templates",
+      "templates": {
+        "records": "tender-erasure-{tenant_id}",
+        "documents": "tender-document-{tenant_id}"
+      },
+      "result": "ok"
+    },
+    {
+      "name": "only records",
+      "templates": {
+        "records": "a-{tenant_id}"
+      },
+      "result": "ok"
+    },
+    {
+      "name": "only documents",
+      "templates": {
+        "documents": "a-{tenant_id}"
+      },
+      "result": "ok"
+    },
+    {
+      "name": "no templates",
+      "templates": {},
+      "result": "ok"
+    },
+    {
+      "name": "the same template for both",
+      "templates": {
+        "records": "k-{tenant_id}",
+        "documents": "k-{tenant_id}"
+      },
+      "result": "config_invalid"
+    },
+    {
+      "name": "both only the tenant",
+      "templates": {
+        "records": "{tenant_id}",
+        "documents": "{tenant_id}"
+      },
+      "result": "config_invalid"
+    },
+    {
+      "name": "differ by one literal",
+      "templates": {
+        "records": "k1-{tenant_id}",
+        "documents": "k2-{tenant_id}"
+      },
+      "result": "ok"
+    },
+    {
+      "name": "differ by position",
+      "templates": {
+        "records": "k-{tenant_id}",
+        "documents": "{tenant_id}-k"
+      },
+      "result": "ok"
+    },
+    {
+      "name": "an invalid records template",
+      "templates": {
+        "records": "bad",
+        "documents": "d-{tenant_id}"
+      },
+      "result": "config_invalid"
+    },
+    {
+      "name": "an invalid documents template",
+      "templates": {
+        "records": "r-{tenant_id}",
+        "documents": "BAD-{tenant_id}"
+      },
+      "result": "config_invalid"
+    },
+    {
+      "name": "one invalid template alone",
+      "templates": {
+        "records": "bad"
+      },
+      "result": "config_invalid"
+    }
+  ],
+  "key_names": [
+    {
+      "template": "tender-document-{tenant_id}",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "tenant_name": "canonical",
+      "result": "tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1"
+    },
+    {
+      "template": "tender-document-{tenant_id}",
+      "tenant": "0B7D1C3E-5A2F-4E8B-9C41-3D6F8A2B71E1",
+      "tenant_name": "upper case",
+      "result": "tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1"
+    },
+    {
+      "template": "tender-document-{tenant_id}",
+      "tenant": "ffffffff-ffff-4fff-bfff-ffffffffffff",
+      "tenant_name": "another",
+      "result": "tender-document-ffffffff-ffff-4fff-bfff-ffffffffffff"
+    },
+    {
+      "template": "tender-document-{tenant_id}",
+      "tenant": "00000000-0000-0000-0000-000000000000",
+      "tenant_name": "zero",
+      "result": "invalid_input"
+    },
+    {
+      "template": "tender-document-{tenant_id}",
+      "tenant": "not-a-uuid",
+      "tenant_name": "not a uuid",
+      "result": "invalid_input"
+    },
+    {
+      "template": "tender-document-{tenant_id}",
+      "tenant": "",
+      "tenant_name": "empty",
+      "result": "invalid_input"
+    },
+    {
+      "template": "{tenant_id}",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "tenant_name": "canonical",
+      "result": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1"
+    },
+    {
+      "template": "{tenant_id}",
+      "tenant": "0B7D1C3E-5A2F-4E8B-9C41-3D6F8A2B71E1",
+      "tenant_name": "upper case",
+      "result": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1"
+    },
+    {
+      "template": "{tenant_id}",
+      "tenant": "ffffffff-ffff-4fff-bfff-ffffffffffff",
+      "tenant_name": "another",
+      "result": "ffffffff-ffff-4fff-bfff-ffffffffffff"
+    },
+    {
+      "template": "{tenant_id}",
+      "tenant": "00000000-0000-0000-0000-000000000000",
+      "tenant_name": "zero",
+      "result": "invalid_input"
+    },
+    {
+      "template": "{tenant_id}",
+      "tenant": "not-a-uuid",
+      "tenant_name": "not a uuid",
+      "result": "invalid_input"
+    },
+    {
+      "template": "{tenant_id}",
+      "tenant": "",
+      "tenant_name": "empty",
+      "result": "invalid_input"
+    },
+    {
+      "template": "a_b-{tenant_id}-c9",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "tenant_name": "canonical",
+      "result": "a_b-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1-c9"
+    },
+    {
+      "template": "a_b-{tenant_id}-c9",
+      "tenant": "0B7D1C3E-5A2F-4E8B-9C41-3D6F8A2B71E1",
+      "tenant_name": "upper case",
+      "result": "a_b-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1-c9"
+    },
+    {
+      "template": "a_b-{tenant_id}-c9",
+      "tenant": "ffffffff-ffff-4fff-bfff-ffffffffffff",
+      "tenant_name": "another",
+      "result": "a_b-ffffffff-ffff-4fff-bfff-ffffffffffff-c9"
+    },
+    {
+      "template": "a_b-{tenant_id}-c9",
+      "tenant": "00000000-0000-0000-0000-000000000000",
+      "tenant_name": "zero",
+      "result": "invalid_input"
+    },
+    {
+      "template": "a_b-{tenant_id}-c9",
+      "tenant": "not-a-uuid",
+      "tenant_name": "not a uuid",
+      "result": "invalid_input"
+    },
+    {
+      "template": "a_b-{tenant_id}-c9",
+      "tenant": "",
+      "tenant_name": "empty",
+      "result": "invalid_input"
+    },
+    {
+      "template": "bad",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "tenant_name": "canonical",
+      "result": "config_invalid"
+    },
+    {
+      "template": "bad",
+      "tenant": "0B7D1C3E-5A2F-4E8B-9C41-3D6F8A2B71E1",
+      "tenant_name": "upper case",
+      "result": "config_invalid"
+    },
+    {
+      "template": "bad",
+      "tenant": "ffffffff-ffff-4fff-bfff-ffffffffffff",
+      "tenant_name": "another",
+      "result": "config_invalid"
+    },
+    {
+      "template": "bad",
+      "tenant": "00000000-0000-0000-0000-000000000000",
+      "tenant_name": "zero",
+      "result": "config_invalid"
+    }
+  ],
+  "unconfigured": [
+    {
+      "name": "documents only, records asked",
+      "configured": [
+        "documents"
+      ],
+      "purpose": "records",
+      "reaches_openbao": false,
+      "result": "invalid_input"
+    },
+    {
+      "name": "records only, documents asked",
+      "configured": [
+        "records"
+      ],
+      "purpose": "documents",
+      "reaches_openbao": false,
+      "result": "invalid_input"
+    },
+    {
+      "name": "both configured, records asked",
+      "configured": [
+        "records",
+        "documents"
+      ],
+      "purpose": "records",
+      "reaches_openbao": true,
+      "result": ""
+    },
+    {
+      "name": "both configured, documents asked",
+      "configured": [
+        "records",
+        "documents"
+      ],
+      "purpose": "documents",
+      "reaches_openbao": true,
+      "result": ""
+    }
+  ]
+}

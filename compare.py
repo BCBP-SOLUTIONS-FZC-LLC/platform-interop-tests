@@ -8,6 +8,7 @@ system interpreter without needing python-probe's venv.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import zlib
@@ -778,6 +779,257 @@ def check_reader(go_path: str, golden_dir: str, py_path: str = "") -> bool:
     return not problems
 
 
+def check_classify(go_path: str, py_path: str = "") -> bool:
+    """Pair 5: how each library classifies every recorded OpenBao decrypt answer.
+
+    The two probes replay the same answers (platform-encryption's observed-errors testdata)
+    through their public transit client; each entry must get the same reason and retry flag in both
+    languages. Independently of the other language, the damaged-ciphertext answers of LLD-GAP 49
+    must be `tampered` (never protocol_error) and nothing may be retryable except
+    engine_unavailable and timeout. Without py_path only those Go-side rules are checked.
+    """
+    problems: list[str] = []
+    docs = {"go": _load(go_path)}
+    if py_path:
+        docs["python"] = _load(py_path)
+    gap49 = {"item-bad-b64-ciphertext", "item-no-prefix", "item-version-unknown", "item-short-ciphertext"}
+    for lang, doc in docs.items():
+        if not doc["entries"]:
+            problems.append(f"{lang}: no entries replayed")
+        by_name = {e["name"]: e for e in doc["entries"]}
+        for n in sorted(gap49):
+            e = by_name.get(n)
+            if e is None:
+                problems.append(f"{lang}: {n!r} was not replayed")
+            elif e["reason"] != "tampered":
+                problems.append(f"{lang}: {n!r}: got {e['reason']!r}, want 'tampered' (LLD-GAP 49)")
+        for e in doc["entries"]:
+            want_retry = e["reason"] in ("engine_unavailable", "timeout")
+            if e["retryable"] != want_retry:
+                problems.append(f"{lang}: {e['name']!r}: retryable={e['retryable']} for reason {e['reason']!r}")
+    if py_path:
+        g = {e["name"]: e for e in docs["go"]["entries"]}
+        p = {e["name"]: e for e in docs["python"]["entries"]}
+        for n in sorted(g.keys() | p.keys()):
+            if n not in g or n not in p:
+                problems.append(f"{n!r} replayed by only one language (go={n in g}, python={n in p})")
+            elif (g[n]["reason"], g[n]["retryable"]) != (p[n]["reason"], p[n]["retryable"]):
+                problems.append(
+                    f"{n!r}: go says {g[n]['reason']!r} (retryable={g[n]['retryable']}), "
+                    f"python says {p[n]['reason']!r} (retryable={p[n]['retryable']})"
+                )
+    for m in problems:
+        print(f"  classify-check: {m}")
+    return not problems
+
+
+def check_config(go_path: str, cases_path: str, py_path: str = "") -> bool:
+    """Pair 5: the environment configuration (LLD section 12), read by both libraries.
+
+    Every case of fixtures/encryption_config_cases.json is read through platform-encryption's
+    pkg/config and platform-encryption-py's config module. Each language must produce what the
+    fixture says (the configuration, or a ConfigError naming the fixture's variable and never a
+    value), so a library cannot drift while the other follows; and the two must agree case for case.
+    The fixture is hand-authored, not generated from either library.
+    """
+    problems: list[str] = []
+    fixture = _load(cases_path)
+    expected = {c["name"]: c["expect"] for c in fixture["cases"]}
+    docs = {"go": _load(go_path)}
+    if py_path:
+        docs["python"] = _load(py_path)
+    for lang, doc in docs.items():
+        got = {c["name"]: c for c in doc["cases"]}
+        for name in sorted(expected.keys() - got.keys()):
+            problems.append(f"{lang}: case {name!r} was not run")
+        for name in sorted(got.keys() - expected.keys()):
+            problems.append(f"{lang}: case {name!r} is not in the fixture")
+        for name, want in expected.items():
+            c = got.get(name)
+            if c is None:
+                continue
+            if c["ok"] != want["ok"]:
+                problems.append(f"{lang}: {name!r}: ok={c['ok']}, fixture says ok={want['ok']}")
+            elif want["ok"]:
+                fields = {**fixture["base_fields"], **want["fields"]}
+                if c["fields"] != fields:
+                    diff = sorted(k for k in fields.keys() | c["fields"].keys() if fields.get(k) != c["fields"].get(k))
+                    problems.append(f"{lang}: {name!r}: fields differ from the fixture in {diff}")
+            else:
+                if c["variable"] != want["variable"]:
+                    problems.append(f"{lang}: {name!r}: names {c['variable']!r}, fixture says {want['variable']!r}")
+                if c["reason"] != "config_invalid":
+                    problems.append(f"{lang}: {name!r}: reason {c['reason']!r}, want 'config_invalid'")
+    if py_path:
+        g = {c["name"]: c for c in docs["go"]["cases"]}
+        p = {c["name"]: c for c in docs["python"]["cases"]}
+        for name in sorted(g.keys() & p.keys()):
+            if g[name] != p[name]:
+                problems.append(f"{name!r}: go says {g[name]}, python says {p[name]}")
+    if not fixture["cases"]:
+        problems.append("the fixture has no cases")
+    for m in problems:
+        print(f"  config-check: {m}")
+    return not problems
+
+
+def check_keys(go_path: str, golden_dir: str, cases_path: str, py_path: str = "") -> bool:
+    """Pair 5: key templates, template sets, key names and purpose selection (LLD 4.4, 5.7, PE-D-8).
+
+    Both libraries are run over the golden purposes.json and fixtures/encryption_keys_cases.json
+    (hand-authored from the LLD rule: {tenant_id} exactly once, everything else [a-z0-9_-]; two
+    purposes must name different keys; a key name is the template filled with the canonical
+    lower-case UUID; a purpose that is not configured is refused before any request). Each language
+    must give the fixture's answer, and the two must agree entry for entry.
+    """
+    problems: list[str] = []
+    golden = _load(os.path.join(golden_dir, "purposes.json"))
+    cases = _load(cases_path)
+    docs = {"go": _load(go_path)}
+    if py_path:
+        docs["python"] = _load(py_path)
+    want_templates = (
+        [("golden", t["template"], "config_invalid") for t in golden["invalid_templates"]]
+        + [("golden-valid", golden["templates"][p], "") for p in ("documents", "records")]
+        + [("valid", t, "") for t in cases["valid_templates"]]
+        + [("invalid", t, "config_invalid") for t in cases["invalid_templates"]]
+    )
+    for lang, doc in docs.items():
+        got = [(t["source"], t["template"], t["result"]) for t in doc["templates"]]
+        if got != want_templates:
+            bad = [(g, w) for g, w in zip(got, want_templates, strict=False) if g != w]
+            problems.append(f"{lang}: templates: {len(bad)} differ from the fixture, first {bad[:1]} (of {len(got)}/{len(want_templates)})")
+        if len(doc["vectors"]) != len(golden["vectors"]):
+            problems.append(f"{lang}: vectors: {len(doc['vectors'])} reported, golden has {len(golden['vectors'])}")
+        for v, w in zip(doc["vectors"], golden["vectors"], strict=False):
+            if (v["purpose"], v["tenant"], v["key_name"], v["result"]) != (w["purpose"], w["tenant"], w["key_name"], ""):
+                problems.append(f"{lang}: golden key name for {w['purpose']}/{w['tenant']}: got {v['key_name']!r} ({v['result']!r}), want {w['key_name']!r}")
+        if [s["name"] for s in doc["sets"]] != [s["name"] for s in cases["sets"]]:
+            problems.append(f"{lang}: sets: not the fixture's cases")
+        for s, w in zip(doc["sets"], cases["sets"], strict=False):
+            want = "" if w["result"] == "ok" else w["result"]
+            if s["result"] != want:
+                problems.append(f"{lang}: set {w['name']!r}: got {s['result']!r}, want {want!r}")
+        if len(doc["key_names"]) != len(cases["key_names"]):
+            problems.append(f"{lang}: key_names: {len(doc['key_names'])} reported, fixture has {len(cases['key_names'])}")
+        for k, w in zip(doc["key_names"], cases["key_names"], strict=False):
+            if (k["template"], k["tenant"]) != (w["template"], w["tenant"]):
+                problems.append(f"{lang}: key_names out of order at {w['template']!r}/{w['tenant']!r}")
+            elif w["result"] in ("config_invalid", "invalid_input"):
+                if (k["result"], k["key_name"]) != (w["result"], ""):
+                    problems.append(f"{lang}: key name for {w['template']!r}/{w['tenant_name']}: got {k['result']!r} {k['key_name']!r}, want {w['result']!r}")
+            elif (k["result"], k["key_name"]) != ("", w["result"]):
+                problems.append(f"{lang}: key name for {w['template']!r}/{w['tenant_name']}: got {k['key_name']!r}, want {w['result']!r}")
+        want_unconf = [("golden", u["configured"], u["purpose"], u["result"], u["reaches_openbao"]) for u in golden["unconfigured_purpose"]] + [
+            (u["name"], u["configured"], u["purpose"], u["result"], u["reaches_openbao"]) for u in cases["unconfigured"]
+        ]
+        got_unconf = [(u["name"], u["configured"], u["purpose"], u["result"], u["reaches_openbao"]) for u in doc["unconfigured"]]
+        if got_unconf != want_unconf:
+            problems.append(f"{lang}: unconfigured purpose: got {got_unconf}, want {want_unconf}")
+    if py_path:
+        for part in ("vectors", "templates", "sets", "key_names", "unconfigured"):
+            g, p = docs["go"][part], docs["python"][part]
+            if g != p:
+                first = next((i for i, (a, b) in enumerate(zip(g, p, strict=False)) if a != b), min(len(g), len(p)))
+                problems.append(f"{part}: go and python differ at entry {first}: go {g[first:first + 1]}, python {p[first:first + 1]}")
+    for m in problems:
+        print(f"  keys-check: {m}")
+    return not problems
+
+
+def check_limits(go_path: str, cases_path: str, py_path: str = "") -> bool:
+    """Pair 5: format limits (LLD 5.4, PE-OQ-14) in platform-encryption and platform-encryption-py.
+
+    The constants (8 MiB parts, 16-byte tags, 2^20 parts, a 64 GiB default object limit, an 8 TiB
+    ceiling), the Reader's construction rules and max_object_size option, and the bounds of
+    SealPart/OpenPart including W3. The fixture is hand-authored from the LLD; each language must
+    give its answers and the two must agree.
+    """
+    problems: list[str] = []
+    cases = _load(cases_path)
+    docs = {"go": _load(go_path)}
+    if py_path:
+        docs["python"] = _load(py_path)
+    for lang, doc in docs.items():
+        if doc["constants"] != cases["constants"]:
+            diff = sorted(k for k in cases["constants"] if doc["constants"].get(k) != cases["constants"][k])
+            problems.append(f"{lang}: constants differ from the fixture in {diff}")
+        if [r["name"] for r in doc["reader"]] != [r["name"] for r in cases["reader"]]:
+            problems.append(f"{lang}: reader cases are not the fixture's")
+        for r, w in zip(doc["reader"], cases["reader"], strict=False):
+            if r["result"] != w["result"]:
+                problems.append(f"{lang}: reader {w['name']!r}: got {r['result']!r}, want {w['result']!r}")
+        if [s["name"] for s in doc["steps"]] != [s["name"] for s in cases["steps"]]:
+            problems.append(f"{lang}: step cases are not the fixture's")
+        for s, w in zip(doc["steps"], cases["steps"], strict=False):
+            want = [x["result"] for x in w["steps"]]
+            if s["results"] != want:
+                at = next(i for i, (a, b) in enumerate(zip(s["results"], want, strict=False)) if a != b)
+                problems.append(f"{lang}: {w['name']!r}: step {at} ({w['steps'][at]}): got {s['results'][at]!r}, want {want[at]!r}")
+    if py_path:
+        for part in ("constants", "reader", "steps"):
+            if docs["go"][part] != docs["python"][part]:
+                problems.append(f"{part}: go and python differ")
+    for m in problems:
+        print(f"  limits-check: {m}")
+    return not problems
+
+
+def check_wire(go_path: str, cases_path: str, py_path: str = "") -> bool:
+    """Pair 5: decrypt requests as they go over the wire, from each library's transit client.
+
+    Both clients run every scenario of fixtures/encryption_wire_cases.json against a real local HTTP
+    server that plays scripted answers. The fixture (hand-authored; the pe1 contexts come from the
+    specification's formula) says which requests must arrive (method, path, JSON body, in order and
+    count) and how each item and the call must end. Each language must match it; only X-Vault-Token,
+    Content-Type and Accept may be sent, with the configured token; and the two outputs must be
+    identical. A redirect must not be followed and a static token must not be re-sent after a 403.
+    """
+    problems: list[str] = []
+    fixture = _load(cases_path)
+    allowed, required = set(fixture["allowed_headers"]), set(fixture["required_headers"])
+    want = {sc["name"]: sc["expect"] for sc in fixture["scenarios"]}
+    docs = {"go": _load(go_path)}
+    if py_path:
+        docs["python"] = _load(py_path)
+    for lang, doc in docs.items():
+        got = {sc["name"]: sc for sc in doc["scenarios"]}
+        for name in sorted(want.keys() - got.keys()):
+            problems.append(f"{lang}: scenario {name!r} was not run")
+        for name, exp in want.items():
+            sc = got.get(name)
+            if sc is None:
+                continue
+            seen = [{k: r[k] for k in ("method", "path", "body")} for r in sc["requests"]]
+            if seen != exp["requests"]:
+                problems.append(f"{lang}: {name!r}: {len(seen)} request(s) arrived, fixture expects {len(exp['requests'])}"
+                                + ("" if len(seen) != len(exp["requests"]) else "; a method, path or body differs"))
+            if sc["results"] != exp["results"]:
+                problems.append(f"{lang}: {name!r}: results {sc['results']}, fixture says {exp['results']}")
+            if sc["error"] != exp["error"]:
+                problems.append(f"{lang}: {name!r}: the call ended {sc['error']!r}, fixture says {exp['error']!r}")
+            for r in sc["requests"]:
+                names = set(r["headers"])
+                if not names <= allowed:
+                    problems.append(f"{lang}: {name!r}: headers beyond the allow-list: {sorted(names - allowed)}")
+                if not required <= names:
+                    problems.append(f"{lang}: {name!r}: a required header is missing: {sorted(required - names)}")
+                if not r["token_ok"]:
+                    problems.append(f"{lang}: {name!r}: X-Vault-Token was not the configured token")
+    if py_path:
+        g = {sc["name"]: sc for sc in docs["go"]["scenarios"]}
+        p = {sc["name"]: sc for sc in docs["python"]["scenarios"]}
+        for name in sorted(g.keys() & p.keys()):
+            if g[name] != p[name]:
+                diff = sorted(k for k in g[name] if g[name][k] != p[name].get(k))
+                problems.append(f"{name!r}: go and python differ in {diff}")
+    if not fixture["scenarios"]:
+        problems.append("the fixture has no scenarios")
+    for m in problems:
+        print(f"  wire-check: {m}")
+    return not problems
+
+
 CHECKS = {
     "gucset": check_gucset,
     "rls": check_rls,
@@ -795,6 +1047,11 @@ CHECKS = {
     "events_outbox": check_events_outbox,
     "encryption": check_encryption,
     "reader": check_reader,
+    "classify": check_classify,
+    "config": check_config,
+    "keys": check_keys,
+    "limits": check_limits,
+    "wire": check_wire,
     "encmetrics": check_encmetrics,
 }
 

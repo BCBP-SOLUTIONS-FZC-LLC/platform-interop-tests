@@ -1,0 +1,1697 @@
+{
+  "description": "Environment cases for platform-encryption's pkg/config.FromLookup and platform-encryption-py's config.from_lookup (LLD section 12). Each case starts from base_env, sets the variables in `set`, removes those in `unset`, and must either read to `expect.fields` (laid over base_fields) or be refused with a ConfigError that names expect.variable and never a value. Authored by hand from the LLD and the Go suite's rules, not generated from either library. Not covered: defaults (1 s, 1 retry), which are applied by the client, and the environment name, which the library resolves itself.",
+  "protocol": "platform-encryption v1",
+  "base_env": {
+    "OPENBAO_ADDR": "https://openbao.example.test:8200",
+    "TRANSIT_MOUNT": "transit",
+    "OPENBAO_AUTH_ROLE": "tender-workload",
+    "TRANSIT_ERASURE_KEY_TEMPLATE": "tender-erasure-{tenant_id}",
+    "TRANSIT_DOCUMENT_KEY_TEMPLATE": "tender-document-{tenant_id}"
+  },
+  "base_fields": {
+    "addr": "https://openbao.example.test:8200",
+    "ca_file": "",
+    "auth_role": "tender-workload",
+    "token_file": "",
+    "mount": "transit",
+    "templates": {
+      "records": "tender-erasure-{tenant_id}",
+      "documents": "tender-document-{tenant_id}"
+    },
+    "timeout_us": null,
+    "retries": null,
+    "max_batch": null,
+    "max_batch_bytes": null
+  },
+  "cases": [
+    {
+      "name": "minimal",
+      "set": {},
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {}
+      }
+    },
+    {
+      "name": "ca file",
+      "set": {
+        "OPENBAO_CA_FILE": "/etc/ca.pem"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "ca_file": "/etc/ca.pem"
+        }
+      }
+    },
+    {
+      "name": "all optional values",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1500ms",
+        "ENCRYPTION_TRANSIT_RETRIES": "3",
+        "ENCRYPTION_MAX_BATCH": "64",
+        "ENCRYPTION_MAX_BATCH_BYTES": "1048576"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 1500000,
+          "retries": 3,
+          "max_batch": 64,
+          "max_batch_bytes": 1048576
+        }
+      }
+    },
+    {
+      "name": "values are trimmed",
+      "set": {
+        "OPENBAO_ADDR": "  https://openbao.example.test:8200\n",
+        "TRANSIT_MOUNT": " transit ",
+        "ENCRYPTION_TRANSIT_TIMEOUT": " 2s ",
+        "ENCRYPTION_TRANSIT_RETRIES": "\t4\t"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 2000000,
+          "retries": 4
+        }
+      }
+    },
+    {
+      "name": "an empty optional variable is unset",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "",
+        "ENCRYPTION_TRANSIT_RETRIES": "   ",
+        "ENCRYPTION_MAX_BATCH": "",
+        "OPENBAO_CA_FILE": ""
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {}
+      }
+    },
+    {
+      "name": "token file in place of a role",
+      "set": {
+        "OPENBAO_TOKEN_FILE": "/run/token"
+      },
+      "unset": [
+        "OPENBAO_AUTH_ROLE"
+      ],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "auth_role": "",
+          "token_file": "/run/token"
+        }
+      }
+    },
+    {
+      "name": "token file and a role",
+      "set": {
+        "OPENBAO_TOKEN_FILE": "/run/token"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "token_file": "/run/token"
+        }
+      }
+    },
+    {
+      "name": "records template only",
+      "set": {},
+      "unset": [
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      ],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "templates": {
+            "records": "tender-erasure-{tenant_id}"
+          }
+        }
+      }
+    },
+    {
+      "name": "documents template only",
+      "set": {},
+      "unset": [
+        "TRANSIT_ERASURE_KEY_TEMPLATE"
+      ],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "templates": {
+            "documents": "tender-document-{tenant_id}"
+          }
+        }
+      }
+    },
+    {
+      "name": "a template that is only the tenant",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "templates": {
+            "records": "{tenant_id}",
+            "documents": "tender-document-{tenant_id}"
+          }
+        }
+      }
+    },
+    {
+      "name": "a template with literals on both sides",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "a_b-{tenant_id}-c_d"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "templates": {
+            "records": "a_b-{tenant_id}-c_d",
+            "documents": "tender-document-{tenant_id}"
+          }
+        }
+      }
+    },
+    {
+      "name": "digits in a template",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "k9-{tenant_id}-9"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "templates": {
+            "records": "k9-{tenant_id}-9",
+            "documents": "tender-document-{tenant_id}"
+          }
+        }
+      }
+    },
+    {
+      "name": "no address",
+      "set": {},
+      "unset": [
+        "OPENBAO_ADDR"
+      ],
+      "expect": {
+        "ok": false,
+        "variable": "OPENBAO_ADDR"
+      }
+    },
+    {
+      "name": "blank address",
+      "set": {
+        "OPENBAO_ADDR": "   "
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "OPENBAO_ADDR"
+      }
+    },
+    {
+      "name": "no mount",
+      "set": {},
+      "unset": [
+        "TRANSIT_MOUNT"
+      ],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_MOUNT"
+      }
+    },
+    {
+      "name": "blank mount",
+      "set": {
+        "TRANSIT_MOUNT": "\t"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_MOUNT"
+      }
+    },
+    {
+      "name": "no role and no token file",
+      "set": {},
+      "unset": [
+        "OPENBAO_AUTH_ROLE"
+      ],
+      "expect": {
+        "ok": false,
+        "variable": "OPENBAO_AUTH_ROLE"
+      }
+    },
+    {
+      "name": "blank role and no token file",
+      "set": {
+        "OPENBAO_AUTH_ROLE": " "
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "OPENBAO_AUTH_ROLE"
+      }
+    },
+    {
+      "name": "no templates",
+      "set": {},
+      "unset": [
+        "TRANSIT_ERASURE_KEY_TEMPLATE",
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      ],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE or TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "blank templates",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": " ",
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": ""
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE or TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "erasure template: no placeholder",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "no-placeholder"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "document template: no placeholder",
+      "set": {
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "no-placeholder"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "erasure template: two placeholders",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "{tenant_id}-{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "document template: two placeholders",
+      "set": {
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "{tenant_id}-{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "erasure template: uppercase",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "UPPER-{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "document template: uppercase",
+      "set": {
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "UPPER-{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "erasure template: a slash",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "a/{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "document template: a slash",
+      "set": {
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "a/{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "erasure template: a dot",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "a.{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "document template: a dot",
+      "set": {
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "a.{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "erasure template: a space",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "a b-{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "document template: a space",
+      "set": {
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "a b-{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "erasure template: another brace",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "a-{tenant_id}-{x}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "document template: another brace",
+      "set": {
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "a-{tenant_id}-{x}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "erasure template: a wrong placeholder",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "a-{tenant}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "document template: a wrong placeholder",
+      "set": {
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "a-{tenant}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "erasure template: an unclosed brace",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "a-{tenant_id"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "document template: an unclosed brace",
+      "set": {
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "a-{tenant_id"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "erasure template: a percent sign",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "a%2f-{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "document template: a percent sign",
+      "set": {
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "a%2f-{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "erasure template: a colon",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "a:{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "document template: a colon",
+      "set": {
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "a:{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "the same template for both purposes",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "k-{tenant_id}",
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "k-{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE or TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "an invalid template is reported before the set rule",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "bad",
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "k-{tenant_id}"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "timeout 1s",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 1000000
+        }
+      }
+    },
+    {
+      "name": "timeout 250ms",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "250ms"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 250000
+        }
+      }
+    },
+    {
+      "name": "timeout 1.5s",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1.5s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 1500000
+        }
+      }
+    },
+    {
+      "name": "timeout 1m30s",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1m30s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 90000000
+        }
+      }
+    },
+    {
+      "name": "timeout 2h45m",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "2h45m"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 9900000000
+        }
+      }
+    },
+    {
+      "name": "timeout 100us",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "100us"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 100
+        }
+      }
+    },
+    {
+      "name": "timeout 100µs",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "100µs"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 100
+        }
+      }
+    },
+    {
+      "name": "timeout 100μs",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "100μs"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 100
+        }
+      }
+    },
+    {
+      "name": "timeout 0.001s",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "0.001s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 1000
+        }
+      }
+    },
+    {
+      "name": "timeout .5s",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": ".5s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 500000
+        }
+      }
+    },
+    {
+      "name": "timeout 1.s",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1.s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 1000000
+        }
+      }
+    },
+    {
+      "name": "timeout +1s",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "+1s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 1000000
+        }
+      }
+    },
+    {
+      "name": "timeout 1h0m0.5s",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1h0m0.5s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 3600500000
+        }
+      }
+    },
+    {
+      "name": "timeout 500ms",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "500ms"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 500000
+        }
+      }
+    },
+    {
+      "name": "timeout 1m",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1m"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 60000000
+        }
+      }
+    },
+    {
+      "name": "timeout 3000000000ns",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "3000000000ns"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "timeout_us": 3000000
+        }
+      }
+    },
+    {
+      "name": "timeout 'soon'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "soon"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '5'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "5"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '5 s'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "5 s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '1d'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1d"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '1w'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1w"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '-1s'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "-1s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '0'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "0"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '0s'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "0s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '-0s'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "-0s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '.'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "."
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '1h1'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1h1"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '1e3s'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1e3s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '1_0s'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1_0s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '1S'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1S"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '1,5s'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "1,5s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '--1s'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "--1s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout 's'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '9999999999999h'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "9999999999999h"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "timeout '١s'",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "١s"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "retries 0",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "0"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "retries": 0
+        }
+      }
+    },
+    {
+      "name": "retries 1",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "1"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "retries": 1
+        }
+      }
+    },
+    {
+      "name": "retries 2",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "2"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "retries": 2
+        }
+      }
+    },
+    {
+      "name": "retries 3",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "3"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "retries": 3
+        }
+      }
+    },
+    {
+      "name": "retries 4",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "4"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "retries": 4
+        }
+      }
+    },
+    {
+      "name": "retries 5",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "5"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "retries": 5
+        }
+      }
+    },
+    {
+      "name": "retries +3",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "+3"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "retries": 3
+        }
+      }
+    },
+    {
+      "name": "retries 03",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "03"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "retries": 3
+        }
+      }
+    },
+    {
+      "name": "retries 005",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "005"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "retries": 5
+        }
+      }
+    },
+    {
+      "name": "retries '6'",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "6"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_RETRIES"
+      }
+    },
+    {
+      "name": "retries '-1'",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "-1"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_RETRIES"
+      }
+    },
+    {
+      "name": "retries 'many'",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "many"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_RETRIES"
+      }
+    },
+    {
+      "name": "retries '3.0'",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "3.0"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_RETRIES"
+      }
+    },
+    {
+      "name": "retries '3_0'",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "3_0"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_RETRIES"
+      }
+    },
+    {
+      "name": "retries '0x3'",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "0x3"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_RETRIES"
+      }
+    },
+    {
+      "name": "retries '1e1'",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "1e1"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_RETRIES"
+      }
+    },
+    {
+      "name": "retries '٣'",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "٣"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_RETRIES"
+      }
+    },
+    {
+      "name": "retries '9223372036854775808'",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "9223372036854775808"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_RETRIES"
+      }
+    },
+    {
+      "name": "retries '+'",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "+"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_RETRIES"
+      }
+    },
+    {
+      "name": "retries '-'",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "-"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_RETRIES"
+      }
+    },
+    {
+      "name": "retries '++1'",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "++1"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_RETRIES"
+      }
+    },
+    {
+      "name": "max batch 1",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "1"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "max_batch": 1
+        }
+      }
+    },
+    {
+      "name": "max batch 8",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "8"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "max_batch": 8
+        }
+      }
+    },
+    {
+      "name": "max batch 256",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "256"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "max_batch": 256
+        }
+      }
+    },
+    {
+      "name": "max batch 257",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "257"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "max_batch": 257
+        }
+      }
+    },
+    {
+      "name": "max batch 100000",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "100000"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "max_batch": 100000
+        }
+      }
+    },
+    {
+      "name": "max batch +7",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "+7"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "max_batch": 7
+        }
+      }
+    },
+    {
+      "name": "max batch 007",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "007"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "max_batch": 7
+        }
+      }
+    },
+    {
+      "name": "max batch 9223372036854775807",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "9223372036854775807"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "max_batch": 9223372036854775807
+        }
+      }
+    },
+    {
+      "name": "max batch '0'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "0"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH"
+      }
+    },
+    {
+      "name": "max batch '-1'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "-1"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH"
+      }
+    },
+    {
+      "name": "max batch 'x'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "x"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH"
+      }
+    },
+    {
+      "name": "max batch '1.5'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "1.5"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH"
+      }
+    },
+    {
+      "name": "max batch '1_0'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "1_0"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH"
+      }
+    },
+    {
+      "name": "max batch '0x10'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "0x10"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH"
+      }
+    },
+    {
+      "name": "max batch '9223372036854775808'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "9223372036854775808"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH"
+      }
+    },
+    {
+      "name": "max batch '99999999999999999999'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "99999999999999999999"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH"
+      }
+    },
+    {
+      "name": "max batch '٥'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "٥"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH"
+      }
+    },
+    {
+      "name": "max batch bytes 1",
+      "set": {
+        "ENCRYPTION_MAX_BATCH_BYTES": "1"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "max_batch_bytes": 1
+        }
+      }
+    },
+    {
+      "name": "max batch bytes 65536",
+      "set": {
+        "ENCRYPTION_MAX_BATCH_BYTES": "65536"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "max_batch_bytes": 65536
+        }
+      }
+    },
+    {
+      "name": "max batch bytes 16777216",
+      "set": {
+        "ENCRYPTION_MAX_BATCH_BYTES": "16777216"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "max_batch_bytes": 16777216
+        }
+      }
+    },
+    {
+      "name": "max batch bytes +1024",
+      "set": {
+        "ENCRYPTION_MAX_BATCH_BYTES": "+1024"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "max_batch_bytes": 1024
+        }
+      }
+    },
+    {
+      "name": "max batch bytes 0016",
+      "set": {
+        "ENCRYPTION_MAX_BATCH_BYTES": "0016"
+      },
+      "unset": [],
+      "expect": {
+        "ok": true,
+        "fields": {
+          "max_batch_bytes": 16
+        }
+      }
+    },
+    {
+      "name": "max batch bytes '0'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH_BYTES": "0"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH_BYTES"
+      }
+    },
+    {
+      "name": "max batch bytes '-1'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH_BYTES": "-1"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH_BYTES"
+      }
+    },
+    {
+      "name": "max batch bytes '16777217'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH_BYTES": "16777217"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH_BYTES"
+      }
+    },
+    {
+      "name": "max batch bytes '33554432'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH_BYTES": "33554432"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH_BYTES"
+      }
+    },
+    {
+      "name": "max batch bytes 'x'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH_BYTES": "x"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH_BYTES"
+      }
+    },
+    {
+      "name": "max batch bytes '1.5'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH_BYTES": "1.5"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH_BYTES"
+      }
+    },
+    {
+      "name": "max batch bytes '1_0'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH_BYTES": "1_0"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH_BYTES"
+      }
+    },
+    {
+      "name": "max batch bytes '99999999999999999999'",
+      "set": {
+        "ENCRYPTION_MAX_BATCH_BYTES": "99999999999999999999"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH_BYTES"
+      }
+    },
+    {
+      "name": "order: address before mount",
+      "set": {},
+      "unset": [
+        "OPENBAO_ADDR",
+        "TRANSIT_MOUNT"
+      ],
+      "expect": {
+        "ok": false,
+        "variable": "OPENBAO_ADDR"
+      }
+    },
+    {
+      "name": "order: mount before role",
+      "set": {},
+      "unset": [
+        "TRANSIT_MOUNT",
+        "OPENBAO_AUTH_ROLE"
+      ],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_MOUNT"
+      }
+    },
+    {
+      "name": "order: role before templates",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "bad"
+      },
+      "unset": [
+        "OPENBAO_AUTH_ROLE"
+      ],
+      "expect": {
+        "ok": false,
+        "variable": "OPENBAO_AUTH_ROLE"
+      }
+    },
+    {
+      "name": "order: templates before timeout",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "bad",
+        "ENCRYPTION_TRANSIT_TIMEOUT": "x"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "order: missing templates before timeout",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "x"
+      },
+      "unset": [
+        "TRANSIT_ERASURE_KEY_TEMPLATE",
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      ],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE or TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    },
+    {
+      "name": "order: timeout before retries",
+      "set": {
+        "ENCRYPTION_TRANSIT_TIMEOUT": "x",
+        "ENCRYPTION_TRANSIT_RETRIES": "x"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_TIMEOUT"
+      }
+    },
+    {
+      "name": "order: retries before max batch",
+      "set": {
+        "ENCRYPTION_TRANSIT_RETRIES": "x",
+        "ENCRYPTION_MAX_BATCH": "x"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_TRANSIT_RETRIES"
+      }
+    },
+    {
+      "name": "order: max batch before max batch bytes",
+      "set": {
+        "ENCRYPTION_MAX_BATCH": "x",
+        "ENCRYPTION_MAX_BATCH_BYTES": "x"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "ENCRYPTION_MAX_BATCH"
+      }
+    },
+    {
+      "name": "order: the set rule before timeout",
+      "set": {
+        "TRANSIT_ERASURE_KEY_TEMPLATE": "k-{tenant_id}",
+        "TRANSIT_DOCUMENT_KEY_TEMPLATE": "k-{tenant_id}",
+        "ENCRYPTION_TRANSIT_TIMEOUT": "x"
+      },
+      "unset": [],
+      "expect": {
+        "ok": false,
+        "variable": "TRANSIT_ERASURE_KEY_TEMPLATE or TRANSIT_DOCUMENT_KEY_TEMPLATE"
+      }
+    }
+  ]
+}
