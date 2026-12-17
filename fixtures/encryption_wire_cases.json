@@ -15742,6 +15742,160 @@
         "error": ""
       },
       "note": "PE-D-BATCH: the 128 limit is per OpenBao call, not per public call; results keep the input order"
+    },
+    {
+      "name": "a decrypt answer one byte under 24 MiB is read",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": 0,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                }
+              ]
+            }
+          },
+          "pad_to": 25165823
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [
+          {
+            "plaintext": "cGxhaW50ZXh0LTE=",
+            "error": ""
+          }
+        ],
+        "error": ""
+      },
+      "note": "LLD \u00a77.1 rule 7: a decrypt answer is read up to 24 MiB; one byte more is a protocol_error"
+    },
+    {
+      "name": "a decrypt answer of exactly 24 MiB is read",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": 0,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                }
+              ]
+            }
+          },
+          "pad_to": 25165824
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [
+          {
+            "plaintext": "cGxhaW50ZXh0LTE=",
+            "error": ""
+          }
+        ],
+        "error": ""
+      },
+      "note": "LLD \u00a77.1 rule 7: a decrypt answer is read up to 24 MiB; one byte more is a protocol_error"
+    },
+    {
+      "name": "a decrypt answer one byte over 24 MiB is a protocol error",
+      "mount": "transit",
+      "purpose": "documents",
+      "retries": 0,
+      "items": [
+        {
+          "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+          "purpose": "documents",
+          "token": "vault:v1:Y2lwaGVydGV4dC0x"
+        }
+      ],
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "batch_results": [
+                {
+                  "plaintext": "cGxhaW50ZXh0LTE="
+                }
+              ]
+            }
+          },
+          "pad_to": 25165825
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": {
+              "batch_input": [
+                {
+                  "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+                  "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+                }
+              ],
+              "partial_failure_response_code": 207
+            }
+          }
+        ],
+        "results": [],
+        "error": "protocol_error"
+      },
+      "note": "LLD \u00a77.1 rule 7: a decrypt answer is read up to 24 MiB; one byte more is a protocol_error"
     }
   ]
 }

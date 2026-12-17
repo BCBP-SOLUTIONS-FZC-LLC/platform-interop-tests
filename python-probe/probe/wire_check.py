@@ -68,6 +68,8 @@ class _Server:
                 payload = (
                     resp["raw"].encode() if resp.get("raw") else json.dumps(resp["json"]).encode()
                 )
+                if resp.get("pad_to") and len(payload) < resp["pad_to"]:
+                    payload += b" " * (resp["pad_to"] - len(payload))  # exactly pad_to bytes
                 self.send_response(resp["status"])
                 for k, v in (resp.get("headers") or {}).items():
                     self.send_header(k, v)

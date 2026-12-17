@@ -25,6 +25,7 @@ type wireResponse struct {
 	Headers map[string]string `json:"headers"`
 	JSON    json.RawMessage   `json:"json"`
 	Raw     string            `json:"raw"`
+	PadTo   int               `json:"pad_to"` // pad the JSON answer with spaces to exactly this many bytes
 }
 
 type wireItem struct {
@@ -129,6 +130,9 @@ func runWireScenario(sc wireScenario, token, row, table string, templates map[st
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(resp.Status)
 		_, _ = w.Write(resp.JSON)
+		if pad := resp.PadTo - len(resp.JSON); pad > 0 {
+			_, _ = w.Write([]byte(strings.Repeat(" ", pad)))
+		}
 	}))
 	defer srv.Close()
 
