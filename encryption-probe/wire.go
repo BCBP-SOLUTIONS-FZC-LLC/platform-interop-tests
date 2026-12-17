@@ -32,6 +32,7 @@ type wireItem struct {
 	Tenant  string `json:"tenant"`
 	Purpose string `json:"purpose"`
 	Token   string `json:"token"`
+	Repeat  int    `json:"repeat"` // the item stands for this many identical ones (0 or 1: one)
 }
 
 type wireScenario struct {
@@ -183,7 +184,9 @@ func runWireScenario(sc wireScenario, token, row, table string, templates map[st
 		if err != nil {
 			return nil, err
 		}
-		items = append(items, keys.DecryptItem{Binding: b, Ciphertext: it.Token})
+		for n := max(it.Repeat, 1); n > 0; n-- {
+			items = append(items, keys.DecryptItem{Binding: b, Ciphertext: it.Token})
+		}
 	}
 	res, err := c.DecryptBatch(context.Background(), items)
 	results := []map[string]any{}
