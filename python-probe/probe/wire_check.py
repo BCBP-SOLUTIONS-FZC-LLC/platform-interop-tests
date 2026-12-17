@@ -14,7 +14,7 @@ from typing import Any
 from platform_encryption import keys, transit
 from platform_encryption.errors import EncryptionError, reason_of
 
-from probe.util import print_json
+from probe.util import new_client, print_json
 
 # Set by each language's HTTP stack, not by the library.
 _TRANSPORT_HEADERS = {"host", "user-agent", "accept-encoding", "content-length", "connection"}
@@ -65,8 +65,12 @@ class _Server:
                     self.end_headers()
                     return
                 resp = outer._script[i]
-                payload = (
-                    resp["raw"].encode() if resp.get("raw") else json.dumps(resp["json"]).encode()
+                payload = (  # no "json" key: an empty body, as a 204 has
+                    resp["raw"].encode()
+                    if resp.get("raw")
+                    else json.dumps(resp["json"]).encode()
+                    if "json" in resp
+                    else b""
                 )
                 if resp.get("pad_to") and len(payload) < resp["pad_to"]:
                     payload += b" " * (resp["pad_to"] - len(payload))  # exactly pad_to bytes
@@ -96,7 +100,7 @@ def _scenario(sc: dict[str, Any], doc: dict[str, Any], token_file: str) -> dict[
     try:
         templates = {keys.Purpose.parse(p): t for p, t in doc["templates"].items()}
         retries = 1 if sc["retries"] is None else sc["retries"]  # the library's default is one
-        client = transit.Client(
+        client = new_client(
             transit.Config(
                 addr=server.url,
                 mount=sc["mount"],

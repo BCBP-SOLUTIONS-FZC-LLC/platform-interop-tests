@@ -587,6 +587,16 @@ else
       && pass "wire-check: requests, retries, redirects and answers as the fixture says${PY_ENC_NOTE:+ in both languages}" \
       || fail "wire-check: a request or an outcome differs from the fixture or the other language (see output above)"
 
+    # wire-check again, with python-probe driving transit.AsyncClient (PROBE_PYTHON_ASYNC=1): the same fixture, the same Go output
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      PROBE_PYTHON_ASYNC=1 "${PY_RUN[@]}" wire-check "$WIRE_CASES" > "$ROOT/.build/py_wire_async.json" 2>"$ROOT/.build/py_wire_async.err" \
+        && pass "python-probe wire-check (async client) ran" \
+        || fail "python-probe wire-check (async client) crashed: $(cat "$ROOT/.build/py_wire_async.err")"
+      python3 "$ROOT/compare.py" wire "$ROOT/.build/go_wire.json" "$WIRE_CASES" "$ROOT/.build/py_wire_async.json" \
+        && pass "wire-check: the async client sends the same requests and reaches the same outcomes" \
+        || fail "wire-check: the async client differs from the fixture or the other language (see output above)"
+    fi
+
     # nesting-check: a real unwrap and a real decrypt_batch; the metrics count each public call once
     "$ENC_BIN" nesting-check "$NESTING_CASES" > "$ROOT/.build/go_nesting.json" 2>"$ROOT/.build/go_nesting.err" \
       && pass "encryption-probe nesting-check ran" \
@@ -634,6 +644,58 @@ else
       && pass "write-wire-check: encrypt, wrapped data key, hmac and key-read requests and results as the fixture says${PY_ENC_NOTE:+ in both languages}" \
       || fail "write-wire-check: a request or result differs from the fixture or the other language (see output above)"
 
+    # write-wire-check again, with python-probe driving transit.AsyncClient (PROBE_PYTHON_ASYNC=1): the same fixture, the same Go output
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      PROBE_PYTHON_ASYNC=1 "${PY_RUN[@]}" write-wire-check "$WRITE_WIRE_CHECK_CASES" > "$ROOT/.build/py_write_wire_async.json" 2>"$ROOT/.build/py_write_wire_async.err" \
+        && pass "python-probe write-wire-check (async client) ran" \
+        || fail "python-probe write-wire-check (async client) crashed: $(cat "$ROOT/.build/py_write_wire_async.err")"
+      python3 "$ROOT/compare.py" write-wire "$ROOT/.build/go_write_wire_check.json" "$WRITE_WIRE_CHECK_CASES" "$ROOT/.build/py_write_wire_async.json" \
+        && pass "write-wire-check: the async client sends the same requests and reaches the same outcomes" \
+        || fail "write-wire-check: the async client differs from the fixture or the other language (see output above)"
+    fi
+
+    # erasure-wire-check: the Destroyer's requests over the wire (key read, deletion_allowed config, delete) against a scripted local server
+    ERASURE_WIRE_CASES="$ROOT/fixtures/encryption_erasure_wire_cases.json"
+    "$ENC_BIN" erasure-wire-check "$ERASURE_WIRE_CASES" > "$ROOT/.build/go_erasure_wire_check.json" 2>"$ROOT/.build/go_erasure_wire_check.err" \
+      && pass "encryption-probe erasure-wire-check ran" \
+      || fail "encryption-probe erasure-wire-check crashed: $(cat "$ROOT/.build/go_erasure_wire_check.err")"
+    PY_ERASURE_WIRE_ARGS=()
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      "${PY_RUN[@]}" erasure-wire-check "$ERASURE_WIRE_CASES" > "$ROOT/.build/py_erasure_wire_check.json" 2>"$ROOT/.build/py_erasure_wire_check.err" \
+        && pass "python-probe erasure-wire-check ran" \
+        || fail "python-probe erasure-wire-check crashed: $(cat "$ROOT/.build/py_erasure_wire_check.err")"
+      PY_ERASURE_WIRE_ARGS=("$ROOT/.build/py_erasure_wire_check.json")
+    fi
+    python3 "$ROOT/compare.py" erasure-wire "$ROOT/.build/go_erasure_wire_check.json" "$ERASURE_WIRE_CASES" ${PY_ERASURE_WIRE_ARGS[@]+"${PY_ERASURE_WIRE_ARGS[@]}"} \
+      && pass "erasure-wire-check: destroy, reapply and exists requests and outcomes as the fixture says${PY_ENC_NOTE:+ in both languages}" \
+      || fail "erasure-wire-check: a request or outcome differs from the fixture or the other language (see output above)"
+
+    # probe-check: the startup probe's reports and requests (DecryptOnly and RoundTrip) against a scripted local server
+    PROBE_CASES="$ROOT/fixtures/encryption_probe_cases.json"
+    "$ENC_BIN" probe-check "$PROBE_CASES" > "$ROOT/.build/go_probe_check.json" 2>"$ROOT/.build/go_probe_check.err" \
+      && pass "encryption-probe probe-check ran" \
+      || fail "encryption-probe probe-check crashed: $(cat "$ROOT/.build/go_probe_check.err")"
+    PY_PROBE_ARGS=()
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      "${PY_RUN[@]}" probe-check "$PROBE_CASES" > "$ROOT/.build/py_probe_check.json" 2>"$ROOT/.build/py_probe_check.err" \
+        && pass "python-probe probe-check ran" \
+        || fail "python-probe probe-check crashed: $(cat "$ROOT/.build/py_probe_check.err")"
+      PY_PROBE_ARGS=("$ROOT/.build/py_probe_check.json")
+    fi
+    python3 "$ROOT/compare.py" probe "$ROOT/.build/go_probe_check.json" "$PROBE_CASES" ${PY_PROBE_ARGS[@]+"${PY_PROBE_ARGS[@]}"} \
+      && pass "probe-check: check names, results, reasons and requests as the fixture says${PY_ENC_NOTE:+ in both languages}" \
+      || fail "probe-check: a report or request differs from the fixture or the other language (see output above)"
+
+    # probe-check again, with python-probe driving transit.AsyncClient and aprobe (PROBE_PYTHON_ASYNC=1)
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      PROBE_PYTHON_ASYNC=1 "${PY_RUN[@]}" probe-check "$PROBE_CASES" > "$ROOT/.build/py_probe_async.json" 2>"$ROOT/.build/py_probe_async.err" \
+        && pass "python-probe probe-check (async client) ran" \
+        || fail "python-probe probe-check (async client) crashed: $(cat "$ROOT/.build/py_probe_async.err")"
+      python3 "$ROOT/compare.py" probe "$ROOT/.build/go_probe_check.json" "$PROBE_CASES" "$ROOT/.build/py_probe_async.json" \
+        && pass "probe-check: aprobe on the async client reports the same checks and sends the same requests" \
+        || fail "probe-check: aprobe differs from the fixture or the other language (see output above)"
+    fi
+
     # env-check: the 'unknown is not local' rule (environment resolution and the local-only settings)
     ENV_CHECK_CASES="$ROOT/fixtures/encryption_env_cases.json"
     "$ENC_BIN" env-check "$ENV_CHECK_CASES" > "$ROOT/.build/go_env_check.json" 2>"$ROOT/.build/go_env_check.err" \
@@ -649,6 +711,16 @@ else
     python3 "$ROOT/compare.py" env "$ROOT/.build/go_env_check.json" "$ENV_CHECK_CASES" ${PY_ENV_CHECK_ARGS[@]+"${PY_ENV_CHECK_ARGS[@]}"} \
       && pass "env-check: environment resolution and the local-only refusals as the fixture says${PY_ENC_NOTE:+ in both languages}" \
       || fail "env-check: an environment case differs from the fixture or the other language (see output above)"
+
+    # env-check again, with python-probe driving transit.AsyncClient (PROBE_PYTHON_ASYNC=1): the same fixture, the same Go output
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      PROBE_PYTHON_ASYNC=1 "${PY_RUN[@]}" env-check "$ENV_CHECK_CASES" > "$ROOT/.build/py_env_async.json" 2>"$ROOT/.build/py_env_async.err" \
+        && pass "python-probe env-check (async client) ran" \
+        || fail "python-probe env-check (async client) crashed: $(cat "$ROOT/.build/py_env_async.err")"
+      python3 "$ROOT/compare.py" env "$ROOT/.build/go_env_check.json" "$ENV_CHECK_CASES" "$ROOT/.build/py_env_async.json" \
+        && pass "env-check: the async client sends the same requests and reaches the same outcomes" \
+        || fail "env-check: the async client differs from the fixture or the other language (see output above)"
+    fi
   fi
 fi
 

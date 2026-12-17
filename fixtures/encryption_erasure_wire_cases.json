@@ -1,0 +1,1595 @@
+{
+  "description": "The erasure Destroyer's requests as they go over the wire (key read, config deletion_allowed, delete; destroy, reapply, exists), from platform-encryption's and platform-encryption-py's public erasure packages, each run against a real local HTTP server that plays scripted answers (token-file mode, local environment). Hand-authored from LLD 7.2 and 8.7, not generated from either library. A key counts as destroyed only when a read answers 404 with exactly {\"errors\":[]}; every other 404 is not absence. Headers are checked as in wire-check. Not covered: login (see the README: Go's public API cannot set the JWT path), cancelled contexts (Go only) and the register-record time rules beyond the future-dated case.",
+  "protocol": "platform-encryption v1",
+  "token": "s.fixture",
+  "allowed_headers": [
+    "x-vault-token",
+    "content-type",
+    "accept"
+  ],
+  "required_headers": [
+    "x-vault-token"
+  ],
+  "templates": {
+    "records": "tender-erasure-{tenant_id}",
+    "documents": "tender-document-{tenant_id}"
+  },
+  "ids": {
+    "records": "3f6c1a52-9b0e-4d7a-8c21-5e4b7a90d1f1",
+    "documents": "3f6c1a52-9b0e-4d7a-8c21-5e4b7a90d1f2"
+  },
+  "authorized_by": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+  "approved_at": "2020-01-01T00:00:00Z",
+  "confirmed_at": "2020-01-02T00:00:00Z",
+  "scenarios": [
+    {
+      "name": "destroy deletes the records key then the documents key and reads each back",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {}
+          }
+        },
+        {
+          "status": 204
+        },
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        },
+        {
+          "status": 204
+        },
+        {
+          "status": 204
+        },
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": true
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": true
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": true,
+            "already_absent": false,
+            "found_present": false,
+            "error": ""
+          },
+          {
+            "purpose": "documents",
+            "confirmed": true,
+            "already_absent": false,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": ""
+      }
+    },
+    {
+      "name": "destroy counts keys that are already absent as deleted",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": true,
+            "already_absent": true,
+            "found_present": false,
+            "error": ""
+          },
+          {
+            "purpose": "documents",
+            "confirmed": true,
+            "already_absent": true,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": ""
+      }
+    },
+    {
+      "name": "destroy accepts a 200 on config and delete",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {}
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {}
+          }
+        },
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        },
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": true
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": true,
+            "already_absent": false,
+            "found_present": false,
+            "error": ""
+          },
+          {
+            "purpose": "documents",
+            "confirmed": true,
+            "already_absent": true,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": ""
+      }
+    },
+    {
+      "name": "a refused config call leaves the documents key untouched",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        },
+        {
+          "status": 403,
+          "json": {
+            "errors": [
+              "permission denied"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": true
+            }
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": "access_denied"
+          },
+          {
+            "purpose": "documents",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": "access_denied"
+      }
+    },
+    {
+      "name": "a refused delete is access_denied without a read-back",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {}
+          }
+        },
+        {
+          "status": 403,
+          "json": {
+            "errors": [
+              "permission denied"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": true
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": "access_denied"
+          },
+          {
+            "purpose": "documents",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": "access_denied"
+      }
+    },
+    {
+      "name": "a delete that errors but was applied is confirmed by the read-back",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {}
+          }
+        },
+        {
+          "status": 500,
+          "json": {
+            "errors": [
+              "internal error"
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": true
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": true,
+            "already_absent": false,
+            "found_present": false,
+            "error": ""
+          },
+          {
+            "purpose": "documents",
+            "confirmed": true,
+            "already_absent": true,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": ""
+      }
+    },
+    {
+      "name": "a delete that was lost is never reported as confirmed",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {}
+          }
+        },
+        {
+          "status": 500,
+          "json": {
+            "errors": [
+              "internal error"
+            ]
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": true
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": "engine_unavailable"
+          },
+          {
+            "purpose": "documents",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": "engine_unavailable"
+      }
+    },
+    {
+      "name": "a delete answered 204 while the key is still readable is a protocol error",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {}
+          }
+        },
+        {
+          "status": 204
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": true
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": "protocol_error"
+          },
+          {
+            "purpose": "documents",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": "protocol_error"
+      }
+    },
+    {
+      "name": "an unverifiable read-back leaves the key unconfirmed",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {}
+          }
+        },
+        {
+          "status": 204
+        },
+        {
+          "status": 500,
+          "json": {
+            "errors": [
+              "internal error"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": true
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": "engine_unavailable"
+          },
+          {
+            "purpose": "documents",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": "engine_unavailable"
+      }
+    },
+    {
+      "name": "a 404 that is not OpenBao's empty answer is not absence",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 404,
+          "json": {
+            "errors": [
+              "no handler for route 'transit/keys/x'"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": "protocol_error"
+          },
+          {
+            "purpose": "documents",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": "protocol_error"
+      }
+    },
+    {
+      "name": "a 404 with a non-JSON body is not absence",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 404,
+          "raw": "<html>not found</html>"
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": "protocol_error"
+          },
+          {
+            "purpose": "documents",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": "protocol_error"
+      }
+    },
+    {
+      "name": "a transient read failure is retried once",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": null,
+      "script": [
+        {
+          "status": 503,
+          "json": {
+            "errors": [
+              "unavailable"
+            ]
+          }
+        },
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": true,
+            "already_absent": true,
+            "found_present": false,
+            "error": ""
+          },
+          {
+            "purpose": "documents",
+            "confirmed": true,
+            "already_absent": true,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": ""
+      }
+    },
+    {
+      "name": "a custom mount is part of every path",
+      "op": "destroy",
+      "mount": "pe-mount",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/pe-mount/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/pe-mount/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": true,
+            "already_absent": true,
+            "found_present": false,
+            "error": ""
+          },
+          {
+            "purpose": "documents",
+            "confirmed": true,
+            "already_absent": true,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": ""
+      }
+    },
+    {
+      "name": "a redirect on the read is not followed and is not absence",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 307,
+          "headers": {
+            "Location": "/v1/transit/keys/other"
+          },
+          "json": {}
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": "protocol_error"
+          },
+          {
+            "purpose": "documents",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": "protocol_error"
+      }
+    },
+    {
+      "name": "a record naming another key is refused before any call",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "records": [
+        {
+          "purpose": "records",
+          "mutate": "key_name"
+        },
+        {
+          "purpose": "documents"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "results": [],
+        "exists": null,
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "a record whose operation is not destroy is refused before any call",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "records": [
+        {
+          "purpose": "records",
+          "mutate": "operation"
+        },
+        {
+          "purpose": "documents"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "results": [],
+        "exists": null,
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "a record approved in the future is refused before any call",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "records": [
+        {
+          "purpose": "records",
+          "mutate": "future"
+        },
+        {
+          "purpose": "documents"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "results": [],
+        "exists": null,
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "a record with a zero authorising event is refused before any call",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "records": [
+        {
+          "purpose": "records",
+          "mutate": "zero_authorized_by"
+        },
+        {
+          "purpose": "documents"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "results": [],
+        "exists": null,
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "one record for two purposes is refused before any call",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "records": [
+        {
+          "purpose": "records"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "results": [],
+        "exists": null,
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "two records for one purpose are refused before any call",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "records": [
+        {
+          "purpose": "records"
+        },
+        {
+          "purpose": "records"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "results": [],
+        "exists": null,
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "a zero tenant is refused before any call",
+      "op": "destroy",
+      "mount": "transit",
+      "tenant": "00000000-0000-0000-0000-000000000000",
+      "retries": 0,
+      "script": [
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "results": [],
+        "exists": null,
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "reapply re-destroys a restored key and reports it found present",
+      "op": "reapply",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {}
+          }
+        },
+        {
+          "status": 204
+        },
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        },
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "records": [
+        {
+          "purpose": "records"
+        },
+        {
+          "purpose": "documents"
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": true
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": true,
+            "already_absent": false,
+            "found_present": true,
+            "error": ""
+          },
+          {
+            "purpose": "documents",
+            "confirmed": true,
+            "already_absent": true,
+            "found_present": false,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": ""
+      }
+    },
+    {
+      "name": "reapply visits the second key after the first failed",
+      "op": "reapply",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        },
+        {
+          "status": 403,
+          "json": {
+            "errors": [
+              "permission denied"
+            ]
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        },
+        {
+          "status": 200,
+          "json": {
+            "data": {}
+          }
+        },
+        {
+          "status": 204
+        },
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "records": [
+        {
+          "purpose": "records"
+        },
+        {
+          "purpose": "documents"
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": true
+            }
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": true
+            }
+          },
+          {
+            "method": "DELETE",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [
+          {
+            "purpose": "records",
+            "confirmed": false,
+            "already_absent": false,
+            "found_present": true,
+            "error": "access_denied"
+          },
+          {
+            "purpose": "documents",
+            "confirmed": true,
+            "already_absent": false,
+            "found_present": true,
+            "error": ""
+          }
+        ],
+        "exists": null,
+        "error": "access_denied"
+      }
+    },
+    {
+      "name": "reapply refuses an unconfirmed record before any call",
+      "op": "reapply",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "records": [
+        {
+          "purpose": "records",
+          "mutate": "unconfirmed"
+        },
+        {
+          "purpose": "documents"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "results": [],
+        "exists": null,
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "reapply refuses a record naming another key before any call",
+      "op": "reapply",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "records": [
+        {
+          "purpose": "records",
+          "mutate": "key_name"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "results": [],
+        "exists": null,
+        "error": "invalid_input"
+      }
+    },
+    {
+      "name": "exists reads both keys, records first",
+      "op": "exists",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [],
+        "exists": {
+          "records": true,
+          "documents": true
+        },
+        "error": ""
+      }
+    },
+    {
+      "name": "exists reports an absent key",
+      "op": "exists",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        },
+        {
+          "status": 404,
+          "json": {
+            "errors": []
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          },
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [],
+        "exists": {
+          "records": true,
+          "documents": false
+        },
+        "error": ""
+      }
+    },
+    {
+      "name": "exists stops at the first failure and returns no map",
+      "op": "exists",
+      "mount": "transit",
+      "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+      "retries": 0,
+      "script": [
+        {
+          "status": 403,
+          "json": {
+            "errors": [
+              "permission denied"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+            "body": null
+          }
+        ],
+        "results": [],
+        "exists": null,
+        "error": "access_denied"
+      }
+    },
+    {
+      "name": "exists refuses a zero tenant before any call",
+      "op": "exists",
+      "mount": "transit",
+      "tenant": "00000000-0000-0000-0000-000000000000",
+      "retries": 0,
+      "script": [
+        {
+          "status": 200,
+          "json": {
+            "data": {
+              "name": "k",
+              "latest_version": 1,
+              "deletion_allowed": false
+            }
+          }
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "results": [],
+        "exists": null,
+        "error": "invalid_input"
+      }
+    }
+  ]
+}
