@@ -524,6 +524,7 @@ else
     KEYS_CASES="$ROOT/fixtures/encryption_keys_cases.json"
     LIMITS_CASES="$ROOT/fixtures/encryption_limits_cases.json"
     WIRE_CASES="$ROOT/fixtures/encryption_wire_cases.json"
+    NESTING_CASES="$ROOT/fixtures/encryption_nesting_cases.json"
 
     # config-check: the LLD section 12 environment variables (pkg/config.FromLookup, config.from_lookup)
     "$ENC_BIN" config-check "$CFG_CASES" > "$ROOT/.build/go_config.json" 2>"$ROOT/.build/go_config.err" \
@@ -585,6 +586,21 @@ else
     python3 "$ROOT/compare.py" wire "$ROOT/.build/go_wire.json" "$WIRE_CASES" ${PY_WIRE_ARGS[@]+"${PY_WIRE_ARGS[@]}"} \
       && pass "wire-check: requests, retries, redirects and answers as the fixture says${PY_ENC_NOTE:+ in both languages}" \
       || fail "wire-check: a request or an outcome differs from the fixture or the other language (see output above)"
+
+    # nesting-check: a real unwrap and a real decrypt_batch; the metrics count each public call once
+    "$ENC_BIN" nesting-check "$NESTING_CASES" > "$ROOT/.build/go_nesting.json" 2>"$ROOT/.build/go_nesting.err" \
+      && pass "encryption-probe nesting-check ran" \
+      || fail "encryption-probe nesting-check crashed: $(cat "$ROOT/.build/go_nesting.err")"
+    PY_NEST_ARGS=()
+    if [ "$HAVE_ENC_PY" = 1 ]; then
+      "${PY_RUN[@]}" nesting-check "$NESTING_CASES" > "$ROOT/.build/py_nesting.json" 2>"$ROOT/.build/py_nesting.err" \
+        && pass "python-probe nesting-check ran" \
+        || fail "python-probe nesting-check crashed: $(cat "$ROOT/.build/py_nesting.err")"
+      PY_NEST_ARGS=("$ROOT/.build/py_nesting.json")
+    fi
+    python3 "$ROOT/compare.py" nesting "$ROOT/.build/go_nesting.json" "$NESTING_CASES" ${PY_NEST_ARGS[@]+"${PY_NEST_ARGS[@]}"} \
+      && pass "nesting-check: an unwrap is one operation, its inner decrypt_batch is not counted${PY_ENC_NOTE:+ in both languages}" \
+      || fail "nesting-check: the operation or duration series differ from the fixture or the other language (see output above)"
   fi
 fi
 
