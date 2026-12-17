@@ -750,6 +750,34 @@ def check_encmetrics(go_path: str, py_path: str | None = None) -> bool:
     return True
 
 
+def check_reader(go_path: str, golden_dir: str, py_path: str = "") -> bool:
+    """Pair 5: the truncation.json mutations through each library's verifying Reader (R1-R3).
+
+    Every vector must end in the fixture's result ("verified" or "tampered"); when py_path is given
+    the two languages must also agree vector by vector.
+    """
+    import os
+
+    fx = _load(os.path.join(golden_dir, "truncation.json"))
+    want = {v["name"]: v["result"] for v in fx["vectors"]}
+    problems: list[str] = []
+    runs = {"go": _load(go_path)}
+    if py_path:
+        runs["python"] = _load(py_path)
+    for lang, doc in runs.items():
+        got = {v["name"]: v["result"] for v in doc["vectors"]}
+        for name, exp in want.items():
+            if name not in got:
+                problems.append(f"{lang}: vector {name!r} missing")
+            elif got[name] != exp:
+                problems.append(f"{lang}: {name!r}: got {got[name]!r}, fixture says {exp!r}")
+        for name in got.keys() - want.keys():
+            problems.append(f"{lang}: unexpected vector {name!r}")
+    for p in problems:
+        print(f"  reader-check: {p}")
+    return not problems
+
+
 CHECKS = {
     "gucset": check_gucset,
     "rls": check_rls,
@@ -766,6 +794,7 @@ CHECKS = {
     "events_raw": check_events_raw,
     "events_outbox": check_events_outbox,
     "encryption": check_encryption,
+    "reader": check_reader,
     "encmetrics": check_encmetrics,
 }
 
