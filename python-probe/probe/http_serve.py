@@ -10,15 +10,21 @@ from fastapi.responses import StreamingResponse
 
 from fastapicommon.auth import CurrentUser, require_authenticated_user
 from fastapicommon.bootstrap import create_platform_app
+from fastapicommon.config.settings import PlatformSettings
 from fastapicommon.context import get_request_context
-from fastapicommon.exceptions import ConflictException, ValidationException
+from fastapicommon.exceptions import BusinessRuleViolationException, ConflictException, ValidationException
 from fastapicommon.problem import TYPE_SERVICE_UNAVAILABLE, FieldError
 from fastapicommon.problem.core import build_problem
 from fastapicommon.propagation import create_platform_http_client
 
 
+STREAM_TIMEOUT_SECONDS = 2.0
+
+
 def build_app() -> FastAPI:
-    app = create_platform_app(app_name="python-probe")
+    # A short request timeout (the default is 30 s) so the stream checks can show, in seconds, what
+    # TimeoutMiddleware does to a streaming response; every other route here answers in milliseconds.
+    app = create_platform_app(app_name="python-probe", settings=PlatformSettings(request_timeout_seconds=STREAM_TIMEOUT_SECONDS))
 
     @app.get("/whoami")
     async def whoami() -> dict[str, object]:
@@ -119,10 +125,26 @@ def build_app() -> FastAPI:
     # Retrieval & Generation's answer and draft routes do (named events, a ": heartbeat" comment, a terminal
     # verdict or error frame, Cache-Control: no-cache, X-Accel-Buffering: no), through the real
     # fastapicommon middleware stack. ?mode=ok | error (a terminal error frame carrying a problem body) |
-    # refuse (a 409 problem before the first byte) | echo (one verdict frame: what the server received).
+    # refuse (a 409 problem before the first byte) | invalid (a 400 validation problem with field errors) | rule (a 422
+    # business-rule problem with extensions, before the first byte) | echo (one verdict frame: what the server received) | long (frames for about 3.5 s, longer than the
+    # request timeout: TimeoutMiddleware must not cut a response that has started) | slow-start (the handler
+    # takes longer than the timeout before it returns the response: a 503 REQUEST_TIMEOUT problem, no frame).
     @app.post("/stream")
     async def stream(request: Request, mode: str = "ok") -> StreamingResponse:
         body = await request.json()
+        if mode == "slow-start":
+            await asyncio.sleep(STREAM_TIMEOUT_SECONDS + 1.5)
+        if mode == "invalid":
+            raise ValidationException(
+                validation_errors=[
+                    FieldError(field="question", message="must not be empty"),
+                    FieldError(field="scope.tender_id", message="is required", code="TENDER_REQUIRED"),
+                ]
+            )
+        if mode == "rule":
+            raise BusinessRuleViolationException(
+                "The section is locked for review.", code="SECTION_LOCKED"
+            ).with_extension("locked_by", "reviewer-1").with_extensions({"since_version": 4})
         if mode == "refuse":
             raise ConflictException("A draft for this section is already being generated.", code="DRAFT_IN_PROGRESS")
 
@@ -143,6 +165,12 @@ def build_app() -> FastAPI:
                         "body": body,
                     },
                 )
+                return
+            if mode == "long":
+                for i in range(7):
+                    yield frame("draft", {"delta": f"part {i}", "citation_refs": []})
+                    await asyncio.sleep(0.5)
+                yield frame("verdict", {"artefact_id": "a-1", "evidence_tier": "FULL"})
                 return
             yield frame("draft", {"delta": "The access route specified in clause 3.4.2 ", "citation_refs": ["c-07"]})
             await asyncio.sleep(0.3)

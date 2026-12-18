@@ -180,6 +180,24 @@ for (const [lang, base] of [['go', GO]] as const) {
   );
   check('stream: a refusal before the first byte rejects with fastapicommon\'s ProblemError (409, not synthetic)', problem.isProblemError(refused) && refused.status === 409 && refused.errorCode === 'DRAFT_IN_PROGRESS' && !refused.synthetic, { refused: String(refused) });
 
+  const rejected = async (mode: string) => api.stream('POST', '/stream', { query: { mode }, body: {} }).then(() => undefined, (e: unknown) => e);
+  const invalid = await rejected('invalid');
+  const fields = problem.isProblemError(invalid) ? invalid.validationErrors : [];
+  check('stream: a validation refusal before the first byte (400) carries the field errors and their codes', problem.isProblemError(invalid) && invalid.status === 400 && invalid.errorCode === 'VALIDATION_FAILED' && !invalid.synthetic && fields.length === 2 && fields[0]!.field === 'question' && fields[1]!.code === 'TENDER_REQUIRED', { invalid: String(invalid), fields });
+  const rule = await rejected('rule');
+  check('stream: a 422 business-rule refusal before the first byte carries its extensions', problem.isProblemError(rule) && rule.status === 422 && rule.errorCode === 'SECTION_LOCKED' && !rule.synthetic && rule.extensions?.locked_by === 'reviewer-1' && rule.extensions?.since_version === 4, { rule: String(rule), extensions: problem.isProblemError(rule) ? rule.extensions : undefined });
+
+  // fastapicommon's TimeoutMiddleware (2 s on this probe): it cancels a handler that has not started its response, and
+  // leaves a response that has started alone. Retrieval & Generation's drafts run for minutes, so this is the platform
+  // behaviour its streams rely on.
+  const long = await run('long');
+  check('stream: TimeoutMiddleware does not cut a stream that outlives its timeout (3.5 s against 2 s): every frame and the verdict arrive', long.ms > 3000 && long.frames.length === 8 && long.frames.at(-1)!.event === 'verdict', { ms: long.ms, events: long.frames.map((f) => f.event) });
+  const slow = await api.stream('POST', '/stream', { query: { mode: 'slow-start' }, body: {} }).then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  check('stream: a handler slower than the timeout before its first byte is a 503 REQUEST_TIMEOUT problem (not synthetic, no frame)', problem.isProblemError(slow) && slow.status === 503 && slow.errorCode === 'REQUEST_TIMEOUT' && !slow.synthetic, { slow: String(slow) });
+
   const ac = new AbortController();
   const live = await api.stream('POST', '/stream', { query: { mode: 'ok' }, body: {}, signal: ac.signal });
   let seen = 0;
