@@ -11,7 +11,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: go-probe <contracts-export|identity-check|problem-bodies|gucset-check|hmac-check|hmac-verify|envelope-check|metrics-check|pg-rls-check|pg-migrate|pg-metrics-check|http-serve|events-publish|events-consume|events-outbox-enqueue|events-outbox-run> [args...]")
+		fmt.Fprintln(os.Stderr, "usage: go-probe <contracts-export|identity-check|problem-bodies|gucset-check|hmac-check|hmac-verify|envelope-check|metrics-check|shared-metrics-check|pg-rls-check|pg-migrate|pg-metrics-check|http-serve|events-publish|events-consume|events-outbox-enqueue|events-outbox-run> [args...]")
 		os.Exit(2)
 	}
 
@@ -33,6 +33,8 @@ func main() {
 		err = runEnvelopeCheck(os.Args[2:])
 	case "metrics-check":
 		err = runMetricsCheck(os.Args[2:])
+	case "shared-metrics-check":
+		err = runSharedMetricsCheck(os.Args[2:])
 	// No "header-check" subcommand: Go's header validation/parsing rules
 	// (NormalizeHeaderValue/NormalizeRequestID/ParseRoles) live in platform-gincommon's
 	// unexported internal/core/domain package, which Go's own module-privacy rules forbid this

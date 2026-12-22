@@ -476,6 +476,68 @@ def check_problem_extensions(
     return ok
 
 
+def check_problem_same(
+    label: str,
+    go_path: str,
+    py_path: str,
+    go_status: str,
+    py_status: str,
+    go_content_type: str,
+    py_content_type: str,
+    status: str,
+    member: str,
+    expected: str,
+) -> bool:
+    """Both languages send the same problem, byte for byte except the per-request timestamp,
+    with the given status, and `member` (detail, instance or validationErrors) equal to the
+    JSON value `expected`, so the two agreeing on the wrong answer still fails."""
+    with open(go_path, encoding="utf-8") as f:
+        go_raw = f.read()
+    with open(py_path, encoding="utf-8") as f:
+        py_raw = f.read()
+    ok = True
+    want = json.loads(expected)
+    if go_status != status or py_status != status:
+        print(f"{label}: expected both {status}, got go={go_status} py={py_status}", file=sys.stderr)
+        ok = False
+    for lang, ct in (("go", go_content_type), ("py", py_content_type)):
+        if ct.split(";", 1)[0].strip().lower() != _PROBLEM_MEDIA_TYPE:
+            print(f"{label}: {lang} Content-Type {ct!r}, want {_PROBLEM_MEDIA_TYPE}", file=sys.stderr)
+            ok = False
+    for lang, raw in (("go", go_raw), ("py", py_raw)):
+        try:
+            body = json.loads(raw)
+        except ValueError:
+            print(f"{label}: {lang} body is not JSON: {raw!r}", file=sys.stderr)
+            return False
+        if body.get(member) != want:
+            print(f"{label}: {lang} {member} = {body.get(member)!r}, want {want!r}", file=sys.stderr)
+            ok = False
+    go_norm = _PROBLEM_TIMESTAMP.sub('"timestamp":"-"', go_raw)
+    py_norm = _PROBLEM_TIMESTAMP.sub('"timestamp":"-"', py_raw)
+    if go_norm != py_norm:
+        print(f"{label}: bodies differ (timestamp masked):\n  go={go_norm}\n  py={py_norm}", file=sys.stderr)
+        ok = False
+    return ok
+
+
+def check_shared_metrics(*paths: str) -> bool:
+    """In every run (each language, each start order) neither library was refused, the call
+    landed on the one shared histogram, and all four registered the same help text."""
+    runs = [_load(p) for p in paths]
+    ok = True
+    for run in runs:
+        where = f"shared_metrics: {run['language']} {run['order']}"
+        if run["warnings"] or run["error"] or run["count"] != 1:
+            print(f"{where}: warnings={run['warnings']} error={run['error']!r} count={run['count']}", file=sys.stderr)
+            ok = False
+    helps = {run["help"] for run in runs}
+    if len(helps) != 1 or "" in helps:
+        print(f"shared_metrics: help texts differ or are missing: {sorted(helps)}", file=sys.stderr)
+        ok = False
+    return ok
+
+
 def check_trace_continuity(go_path: str, py_path: str) -> bool:
     go = _load(go_path)
     py = _load(py_path)
@@ -719,7 +781,7 @@ def check_encmetrics(go_path: str, py_path: str | None = None) -> bool:
                 problems.append(f"{lang}: library value {value!r} is not in the registry's `library` vocabulary")
         for op in ENCRYPTION_DEPENDENCY_OPERATIONS:
             if op not in doc["dependency_help"]:
-                problems.append(f"{lang}: platform_dependency_request_seconds help does not name the OpenBao operation {op!r}")
+                problems.append(f"{lang}: platform_dependency_request_seconds help and governance notes do not name the OpenBao operation {op!r}")
         info = [f for f in doc["families"] if f["name"] == "platform_library_info"]
         got = sorted(s.get("library", "") for f in info for s in f["samples"])
         if got != [library]:
@@ -741,7 +803,7 @@ def check_encmetrics(go_path: str, py_path: str | None = None) -> bool:
     if go["library_values"] != py["library_values"]:
         problems.append(f"library_values differ: go={go['library_values']!r} py={py['library_values']!r}")
     if go["dependency_help"] != py["dependency_help"]:
-        problems.append("platform_dependency_request_seconds help differs between the registries (re-vendor fastapicommon)")
+        problems.append("platform_dependency_request_seconds help or governance notes differ between the registries (re-vendor fastapicommon)")
     strip = lambda fams: [{k: v for k, v in x.items() if k != "samples"} for x in fams]
     if strip(go["families"]) != strip(py["families"]):
         problems.append(f"exposed families differ: go={strip(go['families'])} py={strip(py['families'])}")
@@ -1292,6 +1354,8 @@ CHECKS = {
     "error_shape": check_error_shape,
     "problem_extensions": check_problem_extensions,
     "problem_field_codes": check_problem_field_codes,
+    "problem_same": check_problem_same,
+    "shared_metrics": check_shared_metrics,
     "trace_continuity": check_trace_continuity,
     "events_wire": check_events_wire,
     "events_raw": check_events_raw,

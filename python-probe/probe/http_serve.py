@@ -13,12 +13,16 @@ from fastapicommon.bootstrap import create_platform_app
 from fastapicommon.config.settings import PlatformSettings
 from fastapicommon.context import get_request_context
 from fastapicommon.exceptions import BusinessRuleViolationException, ConflictException, ValidationException
-from fastapicommon.problem import TYPE_SERVICE_UNAVAILABLE, FieldError
+from fastapicommon.problem import TYPE_SERVICE_UNAVAILABLE, FieldError, StrictModel
 from fastapicommon.problem.core import build_problem
 from fastapicommon.propagation import create_platform_http_client
 
 
 STREAM_TIMEOUT_SECONDS = 2.0
+
+
+class BindingBody(StrictModel):
+    name: str = ""
 
 
 def build_app() -> FastAPI:
@@ -84,6 +88,11 @@ def build_app() -> FastAPI:
                 FieldError(field="name", message="is required"),
             ]
         )
+
+    # The same strict body go-probe's /problem-binding binds (fastapicommon, the release after 0.10).
+    @app.post("/problem-binding")
+    async def problem_binding(body: BindingBody) -> BindingBody:
+        return body
 
     @app.get("/call-other")
     async def call_other() -> dict[str, object]:
