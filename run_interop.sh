@@ -22,6 +22,20 @@ export INTEROP_POSTGRES_PORT="$PG_PORT" INTEROP_FLOCI_PORT="$AWS_PORT"
 GO_HTTP_PORT="${INTEROP_GO_HTTP_PORT:-18081}"
 PY_HTTP_PORT="${INTEROP_PY_HTTP_PORT:-18082}"
 
+# Checks for behaviour that needs a release in both languages run only when the checked-out
+# libraries have it: callers run this harness from main, so an unconditional check would fail
+# every PR until both libraries merge. Drop these gates once both are released.
+SIBLINGS="$(cd "$ROOT/.." && pwd)"
+HAS_BINDING_PARITY=0
+grep -qs DetailNotObject "$SIBLINGS/platform-gincommon/internal/adapter/inbound/http/middleware/binding.go" \
+  && grep -qs DETAIL_NOT_OBJECT "$SIBLINGS/python/platform-fastapicommon/src/fastapicommon/problem/validation.py" \
+  && HAS_BINDING_PARITY=1
+HAS_SHARED_METRICS=0
+grep -qs bucketsOf "$SIBLINGS/platform-gincommon/pkg/gincommon/metrics_api.go" \
+  && grep -qs platform_collector_for "$SIBLINGS/python/platform-fastapicommon/src/fastapicommon/metrics/api.py" \
+  && grep -qs platform_collector_for "$SIBLINGS/python/platform-eventcommon/src/eventcommon/metrics.py" \
+  && HAS_SHARED_METRICS=1
+
 PASS=0
 FAIL=0
 declare -a FAILURES=()
@@ -315,6 +329,25 @@ for direction in "go py" "py go"; do
   fi
 done
 
+# --- pairs 2 + 3: the HTTP library and the event library in one process -------
+echo
+echo "== pairs 2+3: shared-metrics-check =="
+if [ "$HAS_SHARED_METRICS" = "1" ]; then
+  SHARED_OUT=()
+  for order in http-first events-first; do
+    "$GO_PROBE_BIN" shared-metrics-check --order "$order" > "$ROOT/.build/go_shared_$order.json" 2>"$ROOT/.build/go_shared_$order.err" \
+      && pass "go-probe shared-metrics-check $order ran" || fail "go-probe shared-metrics-check $order crashed (see .build/go_shared_$order.err)"
+    "${PY_RUN[@]}" shared-metrics-check --order "$order" > "$ROOT/.build/py_shared_$order.json" 2>"$ROOT/.build/py_shared_$order.err" \
+      && pass "python-probe shared-metrics-check $order ran" || fail "python-probe shared-metrics-check $order crashed (see .build/py_shared_$order.err)"
+    SHARED_OUT+=("$ROOT/.build/go_shared_$order.json" "$ROOT/.build/py_shared_$order.json")
+  done
+  python3 "$ROOT/compare.py" shared_metrics "${SHARED_OUT[@]}" \
+    && pass "shared metrics: neither library is refused in either start order, one help text" \
+    || fail "shared metrics: a library lost platform_dependency_request_seconds"
+else
+  echo "  SKIP: gincommon, fastapicommon or eventcommon cannot yet share a registered metric"
+fi
+
 # --- pair 2: header-check (Python pure-function; no Go equivalent, see README) ---
 echo
 echo "== pair 2: header-check (python-only pure-function check) =="
@@ -393,6 +426,37 @@ python3 "$ROOT/compare.py" problem_field_codes "$ROOT/.build/go_problem_fc.json"
   "$go_FC_STATUS" "$py_FC_STATUS" "$go_FC_CT" "$py_FC_CT" "$FC_REQ_ID" \
   && pass "problem field codes: both 400s are the same problem bytes, code only on the field error that sets it" \
   || fail "problem field codes: the 400 bodies diverge (status=$go_FC_STATUS/$py_FC_STATUS)"
+
+# Binding errors and `instance` (gincommon v2.13+ / the matching fastapicommon): each case is one
+# request sent to both servers, and the two problems must be the same bytes but the timestamp.
+# usage: problem_case <name> <status> <member> <expected JSON> <path> [curl args...]
+problem_case() {
+  local name=$1 status=$2 member=$3 expected=$4 path=$5 lang_port lang meta
+  shift 5
+  for lang_port in "go:$GO_HTTP_PORT" "py:$PY_HTTP_PORT"; do
+    lang=${lang_port%%:*}
+    meta=$(curl -s -H "x-request-id: interop-$name" "$@" -o "$ROOT/.build/${lang}_$name.json" \
+      -w "%{http_code} %{content_type}" "http://localhost:${lang_port#*:}$path")
+    printf -v "${lang}_STATUS" '%s' "${meta%% *}"
+    printf -v "${lang}_CT" '%s' "${meta#* }"
+  done
+  python3 "$ROOT/compare.py" problem_same "$name" "$ROOT/.build/go_$name.json" "$ROOT/.build/py_$name.json" \
+    "$go_STATUS" "$py_STATUS" "$go_CT" "$py_CT" "$status" "$member" "$expected" \
+    && pass "$name: both servers send the same problem" \
+    || fail "$name: the problems diverge (status=$go_STATUS/$py_STATUS)"
+}
+if [ "$HAS_BINDING_PARITY" = "1" ]; then
+  JSON=(-H "Content-Type: application/json")
+  LONG=$(printf 'k%.0s' $(seq 1 80))
+  CUT=${LONG:0:64}
+  problem_case body-not-object 400 detail '"The request body must be an object."' /problem-binding "${HEADERS[@]}" "${JSON[@]}" -d '[]'
+  problem_case long-field-name 400 validationErrors "[{\"field\":\"$CUT\",\"message\":\"is not a known field\"}]" \
+    /problem-binding "${HEADERS[@]}" "${JSON[@]}" -d "{\"$LONG\":1}"
+  # No identity headers: fastapicommon adds tenantId to a 404 that carries them, Gin's 404 runs no auth.
+  problem_case escaped-instance 404 instance '"/no-such/a%2Fb%20c"' '/no-such/a%2Fb%20c'
+else
+  echo "  SKIP: binding errors and instance: gincommon or fastapicommon does not have the change yet"
+fi
 
 curl -s "${HEADERS[@]}" "http://localhost:${GO_HTTP_PORT}/call-other" > "$ROOT/.build/go_call_other.json" 2>&1
 curl -s "${HEADERS[@]}" "http://localhost:${PY_HTTP_PORT}/call-other" > "$ROOT/.build/py_call_other.json" 2>&1

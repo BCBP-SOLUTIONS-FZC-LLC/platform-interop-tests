@@ -90,7 +90,9 @@ func runEncMetricsCheck(args []string) error {
 	}
 	dependencyHelp := ""
 	if m, ok := reg.Lookup(dependencyMetric); ok {
-		dependencyHelp = m.Help
+		// The operations are named in the help text up to gincommon v2.12, in the governance
+		// notes from v2.13 (every library registering the family must share one help text).
+		dependencyHelp = strings.TrimSpace(m.Help + " " + m.GovernanceNotes)
 	}
 
 	mfs, err := gincommon.MetricsGatherer().Gather()

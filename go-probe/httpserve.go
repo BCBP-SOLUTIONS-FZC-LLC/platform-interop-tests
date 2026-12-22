@@ -86,6 +86,19 @@ func runHTTPServe(args []string) error {
 		))
 	})
 
+	// The same strict body python-probe's /problem-binding binds: the problem for a body of the
+	// wrong top-level type and for field names a client made very long (gincommon v2.13+).
+	protected.POST("/problem-binding", func(c *gin.Context) {
+		var body struct {
+			Name string `json:"name"`
+		}
+		if err := gincommon.StrictShouldBindJSON(c, &body); err != nil {
+			gincommon.AbortWithProblem(c, err)
+			return
+		}
+		c.JSON(http.StatusOK, body)
+	})
+
 	protected.GET("/call-other", func(c *gin.Context) {
 		if *peer == "" {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "no --peer configured"})

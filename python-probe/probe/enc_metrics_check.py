@@ -92,7 +92,9 @@ def run(args: list[str]) -> int:
             "library": "platform-encryption-py",
             "registry": entries,
             "library_values": list(library.values) if library else [],
-            "dependency_help": dependency.help if dependency else "",
+            # The operations are named in the help text up to registry v2.12, in the governance
+            # notes from v2.13 (go-probe reports the same two fields).
+            "dependency_help": f"{dependency.help} {dependency.governance_notes}".strip() if dependency else "",
             "registration_warnings": warnings,
             "families": families,
         }
