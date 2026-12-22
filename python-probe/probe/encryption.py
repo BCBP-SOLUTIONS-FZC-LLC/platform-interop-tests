@@ -6,7 +6,7 @@ import os
 import uuid
 from typing import Any
 
-from platform_encryption.envelope import open_part, seal_part, unwrap
+from platform_encryption.envelope import open_part, seal_part, unwrap_for_resume
 from platform_encryption.errors import EncryptionError, reason_of
 from platform_encryption.keys import (
     Binding,
@@ -61,7 +61,7 @@ def _seal_object(
     parts: list[dict[str, Any]] = []
     object_bytes = b""
     opened = b""
-    with unwrap(_FixedDecrypter(key), binding, GOLDEN_WRAPPED) as dk:
+    with unwrap_for_resume(_FixedDecrypter(key), binding, GOLDEN_WRAPPED) as dk:
         number, off = 1, 0
         while True:
             end = min(off + part_size, len(pt))

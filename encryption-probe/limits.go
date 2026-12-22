@@ -63,7 +63,7 @@ func runLimitsCheck(args []string) error {
 		return err
 	}
 	newKey := func() (*envelope.DataKey, error) {
-		return envelope.Unwrap(context.Background(), fixedDecrypter{key: key}, bind, goldenWrapped)
+		return envelope.UnwrapForResume(context.Background(), fixedDecrypter{key: key}, bind, goldenWrapped)
 	}
 
 	readers := []map[string]any{}

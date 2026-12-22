@@ -8,7 +8,7 @@ import os
 import sys
 from typing import Any
 
-from platform_encryption.envelope import Expect, Reader, seal_part, unwrap
+from platform_encryption.envelope import Expect, Reader, seal_part, unwrap_for_resume
 from platform_encryption.errors import EncryptionError, reason_of
 from platform_encryption.keys import Binding, Purpose
 
@@ -20,7 +20,7 @@ def _read_mutated(
     key: bytes, binding: Binding, part_size: int, size: int, m: dict[str, Any]
 ) -> str:
     pt = _plaintext(size)
-    with unwrap(_FixedDecrypter(key), binding, GOLDEN_WRAPPED) as dk:
+    with unwrap_for_resume(_FixedDecrypter(key), binding, GOLDEN_WRAPPED) as dk:
         parts: list[bytes] = []
         number, off = 1, 0
         while True:
