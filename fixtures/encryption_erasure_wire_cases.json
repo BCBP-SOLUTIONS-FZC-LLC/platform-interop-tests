@@ -394,6 +394,13 @@
             "method": "DELETE",
             "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
             "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": false
+            }
           }
         ],
         "results": [
@@ -569,6 +576,13 @@
             "method": "GET",
             "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
             "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": false
+            }
           }
         ],
         "results": [
@@ -651,6 +665,13 @@
             "method": "GET",
             "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
             "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": false
+            }
           }
         ],
         "results": [
@@ -731,6 +752,13 @@
             "method": "GET",
             "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
             "body": null
+          },
+          {
+            "method": "POST",
+            "path": "/v1/transit/keys/tender-erasure-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1/config",
+            "body": {
+              "deletion_allowed": false
+            }
           }
         ],
         "results": [
@@ -973,7 +1001,7 @@
             "confirmed": false,
             "already_absent": false,
             "found_present": false,
-            "error": "protocol_error"
+            "error": "engine_unavailable"
           },
           {
             "purpose": "documents",
@@ -984,7 +1012,7 @@
           }
         ],
         "exists": null,
-        "error": "protocol_error"
+        "error": "engine_unavailable"
       }
     },
     {

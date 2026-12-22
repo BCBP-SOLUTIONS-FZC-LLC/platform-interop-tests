@@ -1092,9 +1092,71 @@
           }
         ],
         "results": [],
-        "error": "protocol_error"
+        "error": "engine_unavailable"
       },
       "note": "the token must never be forwarded to another path or host"
+    },
+    {
+     "name": "a redirect is retried on the same path, not followed",
+     "mount": "transit",
+     "purpose": "documents",
+     "retries": 1,
+     "items": [
+      {
+       "tenant": "0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+       "purpose": "documents",
+       "token": "vault:v1:Y2lwaGVydGV4dC0x"
+      }
+     ],
+     "script": [
+      {
+       "status": 307,
+       "headers": {
+        "Location": "/v1/elsewhere"
+       },
+       "json": {}
+      },
+      {
+       "status": 307,
+       "headers": {
+        "Location": "/v1/elsewhere"
+       },
+       "json": {}
+      }
+     ],
+     "expect": {
+      "requests": [
+       {
+        "method": "POST",
+        "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+        "body": {
+         "batch_input": [
+          {
+           "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+           "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+          }
+         ],
+         "partial_failure_response_code": 207
+        }
+       },
+       {
+        "method": "POST",
+        "path": "/v1/transit/decrypt/tender-document-0b7d1c3e-5a2f-4e8b-9c41-3d6f8a2b71e1",
+        "body": {
+         "batch_input": [
+          {
+           "ciphertext": "vault:v1:Y2lwaGVydGV4dC0x",
+           "context": "cGUxOjBiN2QxYzNlLTVhMmYtNGU4Yi05YzQxLTNkNmY4YTJiNzFlMTpkb2N1bWVudF92ZXJzaW9uOjdmM2E5ZDUyLTZiODQtNGMxZS1hMGY3LTVlMmQ4YjljNDFjMg=="
+          }
+         ],
+         "partial_failure_response_code": 207
+        }
+       }
+      ],
+      "results": [],
+      "error": "engine_unavailable"
+     },
+     "note": "a 307 is an HA standby: retried against the configured address, the Location is never followed"
     },
     {
       "name": "a missing key (a 400 that says so)",

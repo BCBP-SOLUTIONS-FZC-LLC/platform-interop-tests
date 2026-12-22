@@ -33,7 +33,7 @@ func plaintext(n int) []byte {
 
 func sum(b []byte) string { s := sha256.Sum256(b); return hex.EncodeToString(s[:]) }
 
-// fixedDecrypter answers every decrypt with one fixed key. envelope.Unwrap takes the public
+// fixedDecrypter answers every decrypt with one fixed key. envelope.UnwrapForResume takes the public
 // keys.Decrypter port, so this is how an outside program obtains a DataKey for known key bytes
 // (the library has, by design, no constructor from raw key bytes).
 type fixedDecrypter struct{ key []byte }
@@ -151,9 +151,9 @@ func runEncryptionCheck(args []string) error {
 }
 
 // sealObject seals the fixture plaintext part by part under the golden key (obtained through
-// envelope.Unwrap), opens every part again, and reports what the fixtures record.
+// envelope.UnwrapForResume), opens every part again, and reports what the fixtures record.
 func sealObject(key []byte, b keys.Binding, partSize int, name string, size int) (map[string]any, error) {
-	dk, err := envelope.Unwrap(context.Background(), fixedDecrypter{key: key}, b, goldenWrapped)
+	dk, err := envelope.UnwrapForResume(context.Background(), fixedDecrypter{key: key}, b, goldenWrapped)
 	if err != nil {
 		return nil, err
 	}

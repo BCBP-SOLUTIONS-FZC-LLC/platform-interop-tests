@@ -9,7 +9,7 @@ import uuid
 from typing import Any
 
 from platform_encryption import envelope
-from platform_encryption.envelope import Expect, Reader, open_part, seal_part, unwrap
+from platform_encryption.envelope import Expect, Reader, open_part, seal_part, unwrap_for_resume
 from platform_encryption.errors import EncryptionError, reason_of
 from platform_encryption.keys import Binding, Purpose
 
@@ -63,7 +63,7 @@ def _run(args: list[str]) -> dict[str, Any]:
     )
 
     def new_key() -> envelope.DataKey:
-        return unwrap(_FixedDecrypter(key), binding, GOLDEN_WRAPPED)
+        return unwrap_for_resume(_FixedDecrypter(key), binding, GOLDEN_WRAPPED)
 
     readers: list[dict[str, Any]] = []
     for c in cases["reader"]:

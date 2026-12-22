@@ -71,7 +71,7 @@ func runReaderCheck(args []string) error {
 
 func readMutated(key []byte, bind keys.Binding, partSize, size int, m mutation) (string, error) {
 	pt := plaintext(size)
-	dk, err := envelope.Unwrap(context.Background(), fixedDecrypter{key: key}, bind, goldenWrapped)
+	dk, err := envelope.UnwrapForResume(context.Background(), fixedDecrypter{key: key}, bind, goldenWrapped)
 	if err != nil {
 		return "", err
 	}
