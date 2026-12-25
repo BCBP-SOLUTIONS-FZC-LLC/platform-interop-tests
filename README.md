@@ -86,11 +86,6 @@ eventcommon that allows `pgcommon<0.4` (eventcommon's main still pins `<0.3.0` u
 pgcommon-0.3 compatibility change merges; `uv sync` fails before any check runs otherwise).
 pgcommon-py 0.3.0 itself requires `asyncpg>=0.30,<0.32`, mirrored by python-probe's floor.
 
-`shared-metrics-check` and the `/problem-binding` and escaped-`instance` cases are skipped (`SKIP:`)
-until the checked-out libraries of both languages have the behaviour (`HAS_SHARED_METRICS`,
-`HAS_BINDING_PARITY` in `run_interop.sh`), so this harness can merge before they are released. Remove
-the two gates afterwards.
-
 ## What each subcommand proves
 
 | Subcommand | Pair | What it proves |
